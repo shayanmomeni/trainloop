@@ -7,12 +7,16 @@
   const { suggestNext } = window.TL.logic;
   const { formatWeight } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, phase, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
+  function ExerciseCard({ exercise, idx, sessionData, history, phase, locked, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
     const [expanded, setExpanded] = useState(false);
     const [showReason, setShowReason] = useState(false);
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = exercise.sets;
-    const isDone = completed >= totalSets;
+    const isDone = locked || (completed >= totalSets);
+    // When locked the sets array has been compacted on finish, so iterate it
+    // directly; otherwise iterate the program target (which keeps null slots
+    // open as editable rows).
+    const slotsToRender = locked ? (sessionData?.sets?.length || 0) : totalSets;
     const suggestion = suggestNext(history, exercise, { phase });
     const last = history && history.length ? history[history.length - 1] : null;
     const firstSavedWeight = sessionData?.sets?.find(s => s)?.weight;
@@ -77,7 +81,25 @@
               </div>
             )}
 
-            {exercise.warmup && (
+            {exercise.warmup && warmups.some(Boolean) && locked && (
+              <>
+                <div className="section-eyebrow wu">
+                  <Icon name="flame" size={12} /> WARM-UPS
+                </div>
+                <div className="col gap-2">
+                  {warmups.map((w, i) => w
+                    ? <WarmupRow key={i} idx={i} percent={[0.5, 0.7, 0.85][i]} workingWeight={seedWeight} exercise={exercise}
+                        saved={w} onSave={() => {}} onDelete={null} locked />
+                    : null
+                  )}
+                </div>
+                <div className="section-eyebrow ws" style={{ marginTop: 4 }}>
+                  <Icon name="activity" size={12} /> WORKING SETS
+                </div>
+              </>
+            )}
+
+            {exercise.warmup && !locked && (
               <>
                 <div className="section-eyebrow wu">
                   <Icon name="flame" size={12} /> WARM-UPS (do these before working sets)
@@ -97,11 +119,11 @@
             )}
 
             <div className="col gap-2">
-              {Array.from({ length: totalSets }).map((_, i) => (
+              {Array.from({ length: slotsToRender }).map((_, i) => (
                 <SetRow key={i} setIdx={i} set={sessionData?.sets?.[i]}
                   prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                   prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
-                  exercise={exercise}
+                  exercise={exercise} locked={locked}
                   onSave={(data) => onSetSave(i, data)}
                   onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}

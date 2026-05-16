@@ -12,7 +12,7 @@
   // control (edit pencil, etc).
   const stopPress = { onPointerDown: (e) => e.stopPropagation() };
 
-  function WarmupRow({ idx, percent, workingWeight, exercise, saved, onSave, onDelete }) {
+  function WarmupRow({ idx, percent, workingWeight, exercise, saved, onSave, onDelete, locked }) {
     const suggestedWeight = workingWeight > 0 ? Math.round(workingWeight * percent * 2) / 2 : 0;
     const targetReps = [8, 5, 3][idx];
     const [editing, setEditing] = useState(!saved);
@@ -30,6 +30,20 @@
     }, [suggestedWeight, targetReps, saved, userEdited]);
 
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
+
+    if (locked && saved) {
+      return (
+        <div className="wu-row saved row between">
+          <div className="row gap-3">
+            <div className="wu-label" style={{ width: 36 }}>WU{idx + 1}</div>
+            <div className="mono" style={{ color: 'var(--amber-text)', fontSize: 13 }}>
+              {saved.weight}{weightSuffix} <span style={{ color: 'rgba(251,191,36,0.5)', margin: '0 4px' }}>×</span> {saved.reps}
+            </div>
+          </div>
+          <Icon name="check" size={14} color="var(--amber-text)" />
+        </div>
+      );
+    }
 
     if (saved && !editing) {
       return (
@@ -80,7 +94,7 @@
     );
   }
 
-  function SetRow({ setIdx, set, prevWeight, prevReps, exercise, onSave, onDelete }) {
+  function SetRow({ setIdx, set, prevWeight, prevReps, exercise, onSave, onDelete, locked }) {
     const [editing, setEditing] = useState(!set);
     const [weight, setWeight] = useState(set?.weight ?? prevWeight ?? 0);
     const [reps, setReps] = useState(set?.reps ?? prevReps ?? exercise.repsMax);
@@ -97,6 +111,28 @@
     }, [prevWeight, prevReps, set, userEdited, exercise.repsMax]);
 
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
+
+    // Locked branch — show static, no edit / no long-press / no sheet.
+    if (locked) {
+      if (!set) return null;
+      const eff = EFFORT_LEVELS.find(e => e.id === set.effort);
+      const cls = `set-row eff-${eff?.cls || ''}`;
+      return (
+        <div className={cls}>
+          <div className="row between">
+            <div className="row gap-3">
+              <div className="set-label">SET {setIdx + 1}</div>
+              <div className="mono" style={{ color: 'var(--text)' }}>
+                {exercise.loadType === 'bodyweight' ? 'BW' : `${set.weight}${weightSuffix}`}
+                <span className="mute-text" style={{ margin: '0 8px' }}>×</span>
+                {set.reps}<span className="mute-text" style={{ fontSize: 11, marginLeft: 4 }}>reps</span>
+              </div>
+            </div>
+            <span className={`eff-summary ${eff?.id}`}>{eff?.label}</span>
+          </div>
+        </div>
+      );
+    }
 
     const handleSave = () => {
       if (effort == null) return;

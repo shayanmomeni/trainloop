@@ -8,11 +8,14 @@
 
   function TrainTab({
     day, onDayChange, programDay,
-    session, restLog, histories, phase,
+    session, restLog, histories, phase, locked, onUnlock,
     onSetSave, onWarmupSave, onRestSave,
     onSetDelete, onWarmupDelete,
     onOpenGarmin, dateLabel,
   }) {
+    const totalLogged = locked
+      ? (session?.exercises || []).reduce((sum, ex) => sum + (ex.sets || []).filter(Boolean).length, 0)
+      : 0;
     return (
       <>
         <DayPicker day={day} onChange={onDayChange} />
@@ -20,6 +23,21 @@
           <Icon name="calendar" size={12} />
           <span>{dateLabel}</span>
         </div>
+
+        {locked && !programDay.isRest && (
+          <div className="card card-pad" style={{ borderColor: 'var(--accent-border)', background: 'rgba(163,230,53,0.06)', marginBottom: 12 }}>
+            <div className="row between">
+              <div>
+                <div className="row gap-2"><Icon name="check" size={16} color="var(--accent)" /><span style={{ fontWeight: 800, color: 'var(--text)' }}>Workout locked</span></div>
+                <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 4 }}>
+                  {totalLogged} set{totalLogged === 1 ? '' : 's'} logged
+                  {session?.garmin?.duration ? ` · ${session.garmin.duration} min` : ''}
+                </div>
+              </div>
+              <button onClick={onUnlock} className="btn btn-dark" style={{ padding: '8px 14px', fontSize: 11 }}>UNLOCK</button>
+            </div>
+          </div>
+        )}
 
         {programDay.isRest ? (
           <RestDayScreen restLog={restLog} onSaveRest={onRestSave} />
@@ -29,7 +47,7 @@
               <ExerciseCard key={ex.id} exercise={ex} idx={i}
                 sessionData={session?.exercises?.[i]}
                 history={histories[ex.id] || []}
-                phase={phase}
+                phase={phase} locked={locked}
                 onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
                 onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
                 onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}

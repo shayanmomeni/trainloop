@@ -7,7 +7,7 @@
   const { useState, useEffect } = React;
   const { Icon, NumberStepper } = window.TL.components;
 
-  function EndSessionModal({ open, onClose, garminData, sessionStartTime, dateLabel, onSave }) {
+  function EndSessionModal({ open, onClose, garminData, dateLabel, onFinish }) {
     const [duration, setDuration] = useState(0);
     const [avgHr, setAvgHr] = useState(0);
     const [maxHr, setMaxHr] = useState(0);
@@ -36,7 +36,11 @@
     if (!open) return null;
 
     const save = () => {
-      onSave({ duration, avgHr, maxHr, calories, zone4Pct, recoveryHr, notes });
+      onFinish({ duration, avgHr, maxHr, calories, zone4Pct, recoveryHr, notes });
+      onClose();
+    };
+    const skip = () => {
+      onFinish(null);
       onClose();
     };
 
@@ -85,9 +89,9 @@
           </div>
 
           <button onClick={save} className="btn btn-primary" style={{ width: '100%', marginTop: 18, padding: '14px' }}>
-            SAVE WORKOUT
+            SAVE &amp; LOCK WORKOUT
           </button>
-          <button onClick={onClose} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>Skip Garmin data</button>
+          <button onClick={skip} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>Lock without Garmin data</button>
         </div>
       </div>
     );

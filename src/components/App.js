@@ -158,16 +158,51 @@
       });
     }, [sessionKey, updateData]);
 
-    const handleGarminSave = useCallback((gdata) => {
+    // Replaces handleGarminSave. Locks the session: compacts the sets arrays
+    // (drops null slots), stamps completed: true, optionally writes garmin.
+    // Idempotent — re-locking a locked session just updates fields.
+    const handleFinish = useCallback((gdata) => {
       updateData(prev => {
         const sess = prev.sessions[sessionKey];
         if (!sess) return prev;
+        const compactedExercises = (sess.exercises || []).map(ex => ({
+          ...ex,
+          sets: (ex.sets || []).filter(Boolean),
+        }));
         return {
           ...prev,
-          sessions: { ...prev.sessions, [sessionKey]: { ...sess, garmin: gdata } },
+          sessions: { ...prev.sessions, [sessionKey]: {
+            ...sess,
+            exercises: compactedExercises,
+            garmin: gdata,
+            completed: true,
+            completedAt: sess.completedAt || Date.now(),
+          } },
         };
       });
     }, [sessionKey, updateData]);
+
+    const handleUnlock = useCallback(() => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        // Re-pad each exercise's sets array back to the program target length
+        // (with trailing nulls) so the form has the right number of editable slots.
+        const repaddedExercises = (sess.exercises || []).map((ex, i) => {
+          const target = programDay?.exercises?.[i]?.sets || ex.sets.length;
+          const padding = Math.max(0, target - ex.sets.length);
+          return { ...ex, sets: [...ex.sets, ...Array(padding).fill(null)] };
+        });
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: {
+            ...sess,
+            exercises: repaddedExercises,
+            completed: false,
+          } },
+        };
+      });
+    }, [sessionKey, programDay, updateData]);
 
     const handleRestSave = useCallback((rdata) => {
       updateData(prev => {
@@ -217,6 +252,8 @@
               day={day} onDayChange={setDay} programDay={programDay}
               session={session} restLog={restLog} histories={histories}
               phase={getActiveBlock(data)?.phase || BUILTIN_BLOCK.phase}
+              locked={!!session?.completed}
+              onUnlock={handleUnlock}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
@@ -229,7 +266,7 @@
           {tab === 'export' && <ExportTab data={data} />}
         </div>
 
-        {tab === 'train' && session && !programDay.isRest && (
+        {tab === 'train' && session && !programDay.isRest && !session.completed && (
           <SessionBottomBar session={session} programDay={programDay} onMarkComplete={() => setShowGarmin(true)} />
         )}
 
@@ -256,9 +293,8 @@
           open={showGarmin}
           onClose={() => setShowGarmin(false)}
           garminData={session?.garmin}
-          sessionStartTime={session?.startTime}
           dateLabel={dateLabel}
-          onSave={handleGarminSave}
+          onFinish={handleFinish}
         />
       </div>
     );
