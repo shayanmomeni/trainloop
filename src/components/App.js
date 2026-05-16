@@ -5,7 +5,7 @@
   window.TL.components = window.TL.components || {};
   const { useState, useEffect, useCallback } = React;
   const {
-    Icon, PasswordGate, TrainTab, StatsTab, ExportTab, ProfileTab,
+    Icon, PasswordGate, TrainTab, StatsTab, ExportTab, ProfileTab, MeasurementsTab,
     SessionBottomBar, EffortInfoModal, EndSessionModal,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
@@ -223,6 +223,7 @@
           )}
           {tab === 'stats' && <StatsTab data={data} />}
           {tab === 'profile' && <ProfileTab data={data} onUpdate={updateData} />}
+          {tab === 'body' && <MeasurementsTab data={data} onUpdate={updateData} />}
           {tab === 'export' && <ExportTab data={data} />}
         </div>
 
@@ -231,11 +232,12 @@
         )}
 
         <div className="tabbar">
-          <div className="tabbar-inner tabbar-4">
+          <div className="tabbar-inner tabbar-5">
             {[
               { id: 'train', label: 'Train', icon: 'activity' },
               { id: 'stats', label: 'Stats', icon: 'barChart' },
               { id: 'profile', label: 'Profile', icon: 'user' },
+              { id: 'body', label: 'Body', icon: 'trendUp' },
               { id: 'export', label: 'Export', icon: 'download' },
             ].map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? 'tab-btn active' : 'tab-btn'}>
