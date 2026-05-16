@@ -1,29 +1,88 @@
 // Progression algorithm. Edit this file to change suggestion rules.
-// NOTE (Phase 1): this is the original v1 logic, ported unchanged.
-// Phase 2 will rewrite it to match the spec rules (EASY → +inc, GOOD → +1 rep,
-// LIMIT → hold, FAIL → −7.5% deload). EASY rule = every set must be easy.
+//
+// Rules (spec, EASY = every set is conservative):
+//   FAIL  (any set)         → −7.5% deload, snapped down to load increment
+//   EASY  (every set easy)  → +increment, same rep target
+//   LIMIT (any set at ceil) → hold weight AND reps (you tapped the ceiling)
+//   GOOD  (all at top reps) → +increment (cleaned the top of the rep range)
+//   GOOD  (default)         → hold weight, push for one more rep per set
+//
 ;(() => {
   window.TL = window.TL || {};
   const { formatWeight } = window.TL.utils;
 
-  function suggestNext(history, exercise) {
-    if (!history || !history.length) return { action: 'start', message: 'First time — start light and feel it out', weight: null };
-    const last = history[history.length - 1];
-    if (!last.sets || !last.sets.length) return { action: 'start', message: 'First time', weight: null };
-    const all = last.sets.every(s => s && s.reps >= exercise.repsMax && (s.effort === 'good' || s.effort === 'limit'));
-    const anyFail = last.sets.some(s => s && s.effort === 'failed');
-    const allEasy = last.sets.every(s => s && s.effort === 'easy');
-    const firstSet = last.sets[0];
-    const lastWeight = firstSet?.weight ?? 0;
-    if (anyFail) return { action: 'hold', weight: lastWeight, message: `Same weight (${formatWeight(firstSet, exercise.loadType)}). Focus on clean reps.` };
-    if (all || allEasy) {
-      const inc = exercise.loadType === 'plate' ? 1.25 : 2.5;
-      const next = +(lastWeight + inc).toFixed(2);
-      const unit = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
-      return { action: 'progress', weight: next, message: `Try ${next}${unit} — you hit top range cleanly` };
-    }
-    return { action: 'hold', weight: lastWeight, message: `Same weight (${formatWeight(firstSet, exercise.loadType)}). Push for ${exercise.repsMax} reps every set.` };
+  function loadIncrement(loadType) {
+    return loadType === 'plate' ? 1.25 : 2.5;
   }
 
-  window.TL.logic = { suggestNext };
+  function loadUnit(loadType) {
+    return loadType === 'plate' ? 'kg/side'
+         : loadType === 'dumbbell' ? 'kg/hand'
+         : 'kg';
+  }
+
+  function suggestNext(history, exercise) {
+    if (!history || !history.length) {
+      return { action: 'start', message: 'First time — start light and feel it out', weight: null };
+    }
+    const last = history[history.length - 1];
+    const sets = (last?.sets || []).filter(Boolean);
+    if (!sets.length) return { action: 'start', message: 'First time', weight: null };
+
+    const firstSet = sets[0];
+    const lastWeight = firstSet?.weight ?? 0;
+    const inc = loadIncrement(exercise.loadType);
+    const unit = loadUnit(exercise.loadType);
+
+    const anyFail  = sets.some(s => s.effort === 'failed');
+    const allEasy  = sets.every(s => s.effort === 'easy');
+    const anyLimit = sets.some(s => s.effort === 'limit');
+    const allHitTopWithGood =
+      sets.length === exercise.sets &&
+      sets.every(s => s.reps >= exercise.repsMax && s.effort === 'good');
+
+    if (anyFail) {
+      const target = lastWeight * 0.925;                 // −7.5% deload
+      const next = Math.max(0, Math.floor(target / inc) * inc);
+      return {
+        action: 'deload',
+        weight: +next.toFixed(2),
+        message: `Drop to ${next}${unit} — last session had a missed/broken set.`,
+      };
+    }
+
+    if (allEasy) {
+      const next = +(lastWeight + inc).toFixed(2);
+      return {
+        action: 'progress',
+        weight: next,
+        message: `Try ${next}${unit} — every set was easy, add weight.`,
+      };
+    }
+
+    if (anyLimit) {
+      return {
+        action: 'hold',
+        weight: lastWeight,
+        message: `Same weight (${formatWeight(firstSet, exercise.loadType)}). You hit the ceiling — match last time.`,
+      };
+    }
+
+    if (allHitTopWithGood) {
+      const next = +(lastWeight + inc).toFixed(2);
+      return {
+        action: 'progress',
+        weight: next,
+        message: `Try ${next}${unit} — you cleaned the top of the rep range.`,
+      };
+    }
+
+    return {
+      action: 'hold',
+      weight: lastWeight,
+      message: `Same weight (${formatWeight(firstSet, exercise.loadType)}). Push for one more rep per set.`,
+    };
+  }
+
+  window.TL.logic = { suggestNext, loadIncrement, loadUnit };
 })();

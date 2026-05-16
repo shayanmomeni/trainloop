@@ -11,6 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
+  const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK } = window.TL.blocks;
 
   function App() {
     const [authed, setAuthed] = useState(() => {
@@ -27,7 +28,10 @@
       let cancelled = false;
       (async () => {
         const loaded = await loadAll();
-        if (!cancelled) setData(loaded);
+        const migrated = ensureBlocksMigrated(loaded);
+        if (cancelled) return;
+        setData(migrated);
+        if (migrated !== loaded) saveAll(migrated);
       })();
       return () => { cancelled = true; };
     }, [authed]);
@@ -39,9 +43,11 @@
     useEffect(() => {
       if (!data || !programDay || programDay.isRest) return;
       if (!data.sessions[sessionKey]) {
+        const activeBlock = getActiveBlock(data) || BUILTIN_BLOCK;
         const fresh = {
           date: isoDate(),
           day,
+          blockId: activeBlock.id,
           startTime: Date.now(),
           exercises: programDay.exercises.map(ex => ({
             id: ex.id,
@@ -126,10 +132,13 @@
     }, [sessionKey, updateData]);
 
     const handleRestSave = useCallback((rdata) => {
-      updateData(prev => ({
-        ...prev,
-        restDays: { ...prev.restDays, [restKey]: { date: isoDate(), day, ...rdata } },
-      }));
+      updateData(prev => {
+        const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
+        return {
+          ...prev,
+          restDays: { ...prev.restDays, [restKey]: { date: isoDate(), day, blockId: activeBlock.id, ...rdata } },
+        };
+      });
     }, [restKey, day, updateData]);
 
     const handleLogout = () => {
