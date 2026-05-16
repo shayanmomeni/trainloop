@@ -120,6 +120,44 @@
       });
     }, [sessionKey, updateData]);
 
+    const handleSetDelete = useCallback((exIdx, setIdx) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const newExercises = sess.exercises.map((ex, i) =>
+          i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? null : s) } : ex
+        );
+        const exId = programDay.exercises[exIdx].id;
+        const today = isoDate();
+        // A deleted set means today's exercise is no longer "complete" — drop today's
+        // entry from history so it doesn't lie about a finished session.
+        const existing = prev.history[exId] || [];
+        const newHistoryForEx = existing.filter(h => h.date !== today);
+        const newHistory = newHistoryForEx.length === existing.length
+          ? prev.history
+          : { ...prev.history, [exId]: newHistoryForEx };
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, programDay, updateData]);
+
+    const handleWarmupDelete = useCallback((exIdx, warmupIdx) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const newExercises = sess.exercises.map((ex, i) =>
+          i === exIdx ? { ...ex, warmups: ex.warmups.map((w, wi) => wi === warmupIdx ? null : w) } : ex
+        );
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
+        };
+      });
+    }, [sessionKey, updateData]);
+
     const handleGarminSave = useCallback((gdata) => {
       updateData(prev => {
         const sess = prev.sessions[sessionKey];
@@ -180,6 +218,7 @@
               day={day} onDayChange={setDay} programDay={programDay}
               session={session} restLog={restLog} histories={histories}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
+              onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
             />
           )}

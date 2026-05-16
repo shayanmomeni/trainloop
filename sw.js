@@ -2,7 +2,7 @@
 // Strategy: network-first for index.html (so updates land), cache-first for assets.
 // Bump VERSION whenever shipping a file move/rename so old caches are evicted.
 
-const VERSION = 'trainloop-v4';
+const VERSION = 'trainloop-v5';
 const PRECACHE = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const PRECACHE = [
   './src/lib/blocks.js',
   './src/components/Icon.js',
   './src/components/Primitives.js',
+  './src/components/EditDeleteSheet.js',
   './src/components/WorkingSet.js',
   './src/components/ExerciseCard.js',
   './src/components/RestDayScreen.js',

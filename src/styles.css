@@ -424,3 +424,22 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   border-radius: 12px;
   padding: 14px;
 }
+
+/* Edit/delete bottom sheet */
+.modal.sheet { max-width: 460px; padding: 16px; }
+.sheet-action {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 14px;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-radius: 12px;
+  font-size: 14px; font-weight: 700;
+  text-align: left;
+}
+.sheet-action:hover { background: #333; }
+.sheet-action-danger {
+  background: rgba(239,68,68,0.1);
+  color: var(--red-text);
+  border-color: var(--red-border);
+}
+.sheet-action-danger:hover { background: rgba(239,68,68,0.18); }
+.long-pressable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

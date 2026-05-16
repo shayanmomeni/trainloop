@@ -7,7 +7,7 @@
   const { suggestNext } = window.TL.logic;
   const { formatWeight } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, onSetSave, onWarmupSave }) {
+  function ExerciseCard({ exercise, idx, sessionData, history, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
     const [expanded, setExpanded] = useState(false);
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = exercise.sets;
@@ -80,7 +80,10 @@
                 </div>
                 <div className="col gap-2">
                   {[0.5, 0.7, 0.85].map((pct, i) => (
-                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={seedWeight} exercise={exercise} saved={warmups[i]} onSave={(d) => onWarmupSave(i, d)} />
+                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={seedWeight} exercise={exercise}
+                      saved={warmups[i]}
+                      onSave={(d) => onWarmupSave(i, d)}
+                      onDelete={warmups[i] ? () => onWarmupDelete?.(i) : null} />
                   ))}
                 </div>
                 <div className="section-eyebrow ws" style={{ marginTop: 4 }}>
@@ -94,7 +97,9 @@
                 <SetRow key={i} setIdx={i} set={sessionData?.sets?.[i]}
                   prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                   prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
-                  exercise={exercise} onSave={(data) => onSetSave(i, data)} />
+                  exercise={exercise}
+                  onSave={(data) => onSetSave(i, data)}
+                  onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}
             </div>
           </div>

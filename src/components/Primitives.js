@@ -158,6 +158,32 @@
     );
   }
 
+  // useLongPress — fire a callback when a pointer is held on an element for
+  // `ms` milliseconds. Returns a `bind` object to spread onto the target. Inner
+  // controls that should NOT trigger the long-press must stop propagation on
+  // their pointerDown.
+  function useLongPress(callback, ms = 500) {
+    const timer = useRef(null);
+    const start = (e) => {
+      // Only respond to primary button / touch, ignore right-click etc.
+      if (e.button !== undefined && e.button !== 0) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => { timer.current = null; callback(e); }, ms);
+    };
+    const cancel = () => {
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    };
+    useEffect(() => cancel, []);
+    return {
+      bind: {
+        onPointerDown: start,
+        onPointerUp: cancel,
+        onPointerLeave: cancel,
+        onPointerCancel: cancel,
+      },
+    };
+  }
+
   function EffortButtons({ value, onChange }) {
     return (
       <div className="effort-grid">
@@ -177,4 +203,5 @@
 
   window.TL.components.NumberStepper = NumberStepper;
   window.TL.components.EffortButtons = EffortButtons;
+  window.TL.components.useLongPress = useLongPress;
 })();

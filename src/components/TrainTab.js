@@ -10,6 +10,7 @@
     day, onDayChange, programDay,
     session, restLog, histories,
     onSetSave, onWarmupSave, onRestSave,
+    onSetDelete, onWarmupDelete,
     onOpenGarmin, dateLabel,
   }) {
     return (
@@ -29,7 +30,9 @@
                 sessionData={session?.exercises?.[i]}
                 history={histories[ex.id] || []}
                 onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
-                onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)} />
+                onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
+                onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
+                onWarmupDelete={(wi) => onWarmupDelete?.(i, wi)} />
             ))}
             {session?.garmin && (
               <div className="garmin-pill">
