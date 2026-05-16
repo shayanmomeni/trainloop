@@ -5,7 +5,7 @@
   window.TL.components = window.TL.components || {};
   const { useState, useEffect, useCallback } = React;
   const {
-    Icon, PasswordGate, TrainTab, StatsTab, ExportTab,
+    Icon, PasswordGate, TrainTab, StatsTab, ExportTab, ProfileTab,
     SessionBottomBar, EffortInfoModal, EndSessionModal,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
@@ -195,9 +195,8 @@
         <div className="container">
           <div className="row between" style={{ marginBottom: 14, alignItems: 'flex-start' }}>
             <div>
-              <div className="hdr-eyebrow">SHAYAN · BEACH BODY CUT v3</div>
               {tab === 'train' ? (
-                <div className="row" style={{ alignItems: 'baseline', marginTop: 2 }}>
+                <div className="row" style={{ alignItems: 'baseline' }}>
                   <h1 className="hdr-title">{programDay.label}</h1>
                   {!programDay.isRest && <span className="hdr-sub">{programDay.title}</span>}
                 </div>
@@ -223,6 +222,7 @@
             />
           )}
           {tab === 'stats' && <StatsTab data={data} />}
+          {tab === 'profile' && <ProfileTab data={data} onUpdate={updateData} />}
           {tab === 'export' && <ExportTab data={data} />}
         </div>
 
@@ -231,10 +231,11 @@
         )}
 
         <div className="tabbar">
-          <div className="tabbar-inner">
+          <div className="tabbar-inner tabbar-4">
             {[
               { id: 'train', label: 'Train', icon: 'activity' },
               { id: 'stats', label: 'Stats', icon: 'barChart' },
+              { id: 'profile', label: 'Profile', icon: 'user' },
               { id: 'export', label: 'Export', icon: 'download' },
             ].map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? 'tab-btn active' : 'tab-btn'}>

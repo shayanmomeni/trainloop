@@ -1,0 +1,623 @@
+// Profile tab: identity, training blocks, daily check-in (Garmin wearable
+// metrics), rest-days surface, history-cap warning, and data controls.
+// All updates go through `onUpdate(updater)` from App.js.
+;(() => {
+  window.TL = window.TL || {};
+  window.TL.components = window.TL.components || {};
+  const { useState, useEffect, useMemo } = React;
+  const { Icon, NumberStepper, EditDeleteSheet } = window.TL.components;
+  const { PROGRAM } = window.TL;
+  const { isoDate } = window.TL.utils;
+  const { HISTORY_CAP, HISTORY_WARN_AT, INITIAL_DATA } = window.TL.storage;
+  const {
+    listBlocks, getActiveBlock, summarizeBlock, dayOfBlock, lengthOfBlock,
+  } = window.TL.blocks;
+
+  // -- helpers ----------------------------------------------------------------
+
+  const allExercises = Object.values(PROGRAM).flatMap(d => d.exercises || []);
+  const exerciseById = (id) => allExercises.find(ex => ex.id === id);
+
+  function latestMeasurement(data) {
+    const entries = Object.values(data.measurements || {});
+    if (!entries.length) return null;
+    return entries.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  }
+
+  function downloadJSON(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function removeSessionFromData(data, sessionKey) {
+    const sessions = { ...data.sessions };
+    const sess = sessions[sessionKey];
+    if (!sess) return data;
+    delete sessions[sessionKey];
+    const history = { ...data.history };
+    for (const exId of Object.keys(history)) {
+      const trimmed = history[exId].filter(h => h.date !== sess.date);
+      if (trimmed.length === 0) delete history[exId];
+      else history[exId] = trimmed;
+    }
+    return { ...data, sessions, history };
+  }
+
+  function findOverCapExercise(data) {
+    const dismissed = new Set((data.bannerState?.historyCap?.dismissedExerciseIds) || []);
+    for (const [exId, entries] of Object.entries(data.history || {})) {
+      if (entries.length >= HISTORY_WARN_AT && !dismissed.has(exId)) {
+        return { exId, count: entries.length, exercise: exerciseById(exId) };
+      }
+    }
+    return null;
+  }
+
+  // -- identity card ----------------------------------------------------------
+
+  function IdentityCard({ profile, activeBlock, latest, onEditProfile }) {
+    const profileBits = [
+      profile.age && `${profile.age} y`,
+      profile.heightCm && `${profile.heightCm}cm`,
+      latest?.weightKg && `${latest.weightKg}kg`,
+    ].filter(Boolean).join(' · ');
+    return (
+      <div className="card card-pad">
+        <div className="row between">
+          <div className="flex-1">
+            <div className="hdr-eyebrow">PROFILE</div>
+            <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: 'var(--text)' }}>{profile.name || 'You'}</div>
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>{profileBits || 'Tap edit to add age / height'}</div>
+          </div>
+          <button onClick={onEditProfile} className="btn-icon"><Icon name="edit" size={16} /></button>
+        </div>
+        {activeBlock && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
+            <div className="hdr-eyebrow">CURRENT BLOCK</div>
+            <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: 'var(--text)' }}>{activeBlock.name}</div>
+            <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>
+              {activeBlock.phase}
+              {activeBlock.startDate && ` · day ${dayOfBlock(activeBlock) || '—'}`}
+              {lengthOfBlock(activeBlock) && ` of ${lengthOfBlock(activeBlock)}`}
+              {activeBlock.goal && ` · goal: ${activeBlock.goal}`}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function ProfileEditModal({ open, onClose, profile, onSave }) {
+    const [name, setName] = useState(profile.name || '');
+    const [age, setAge] = useState(profile.age || 0);
+    const [heightCm, setHeightCm] = useState(profile.heightCm || 0);
+    useEffect(() => {
+      if (open) { setName(profile.name || ''); setAge(profile.age || 0); setHeightCm(profile.heightCm || 0); }
+    }, [open, profile]);
+    if (!open) return null;
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="row between" style={{ marginBottom: 14 }}>
+            <h2>Edit profile</h2>
+            <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
+          </div>
+          <div className="col gap-3">
+            <div>
+              <div className="label">Name</div>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="text-input" placeholder="Shayan" />
+            </div>
+            <div className="grid-2">
+              <div>
+                <div className="label">Age (years)</div>
+                <NumberStepper value={age} onChange={setAge} step={1} min={0} decimals={0} editable />
+              </div>
+              <div>
+                <div className="label">Height (cm)</div>
+                <NumberStepper value={heightCm} onChange={setHeightCm} step={1} coarseStep={10} min={0} decimals={0} editable />
+              </div>
+            </div>
+          </div>
+          <button onClick={() => { onSave({ name: name.trim() || null, age: +age || null, heightCm: +heightCm || null }); onClose(); }}
+            className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>SAVE</button>
+        </div>
+      </div>
+    );
+  }
+
+  // -- history-cap banner -----------------------------------------------------
+
+  function HistoryCapBanner({ entry, onDismiss, onExport }) {
+    if (!entry) return null;
+    const name = entry.exercise?.name || entry.exId;
+    return (
+      <div className="card cap-banner">
+        <div className="row gap-2" style={{ alignItems: 'flex-start' }}>
+          <div style={{ color: 'var(--amber-text)', marginTop: 2 }}><Icon name="alertTriangle" size={18} /></div>
+          <div className="flex-1">
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--amber-text)' }}>History approaching cap</div>
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4, lineHeight: 1.4 }}>
+              <strong style={{ color: 'var(--text)' }}>{name}</strong> has {entry.count} sessions logged (cap is {HISTORY_CAP}). Export the full JSON before the oldest entries roll off.
+            </div>
+            <div className="row gap-2" style={{ marginTop: 10 }}>
+              <button onClick={onExport} className="btn btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>EXPORT NOW</button>
+              <button onClick={onDismiss} className="btn btn-dark" style={{ padding: '8px 14px', fontSize: 12 }}>Dismiss</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // -- daily check-in ---------------------------------------------------------
+
+  function DailyCheckIn({ data, onUpdate }) {
+    const today = isoDate();
+    const existing = data.dailyMetrics?.[today] || null;
+    const [activeKcal, setActiveKcal] = useState(existing?.activeKcal || 0);
+    const [totalKcal, setTotalKcal] = useState(existing?.totalKcal || 0);
+    const [steps, setSteps] = useState(existing?.steps || 0);
+    const [restingHr, setRestingHr] = useState(existing?.restingHr || 0);
+    const [hrvStatus, setHrvStatus] = useState(existing?.hrvStatus || '');
+    const [bodyBattery, setBodyBattery] = useState(existing?.bodyBattery || 0);
+    const [sleepHours, setSleepHours] = useState(existing?.sleepHours || 0);
+    const [caloriesEaten, setCaloriesEaten] = useState(existing?.caloriesEaten || 0);
+    const [notes, setNotes] = useState(existing?.notes || '');
+    const [savedFlash, setSavedFlash] = useState(false);
+
+    useEffect(() => {
+      if (existing) {
+        setActiveKcal(existing.activeKcal || 0);
+        setTotalKcal(existing.totalKcal || 0);
+        setSteps(existing.steps || 0);
+        setRestingHr(existing.restingHr || 0);
+        setHrvStatus(existing.hrvStatus || '');
+        setBodyBattery(existing.bodyBattery || 0);
+        setSleepHours(existing.sleepHours || 0);
+        setCaloriesEaten(existing.caloriesEaten || 0);
+        setNotes(existing.notes || '');
+      }
+    }, [existing]);
+
+    const save = () => {
+      const entry = { date: today, activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes };
+      onUpdate(prev => ({ ...prev, dailyMetrics: { ...prev.dailyMetrics, [today]: entry } }));
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 1500);
+    };
+
+    const recent = useMemo(() => {
+      return Object.values(data.dailyMetrics || {})
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .slice(0, 3);
+    }, [data.dailyMetrics]);
+
+    return (
+      <div className="card card-pad col gap-3">
+        <div className="row between">
+          <div className="row gap-2"><Icon name="heart" size={16} color="var(--red-text)" /><span style={{ fontWeight: 800, color: 'var(--text)' }}>Daily check-in</span></div>
+          <span className="hdr-eyebrow">{today}</span>
+        </div>
+        <div className="grid-2">
+          <div>
+            <div className="label">Active kcal</div>
+            <NumberStepper value={activeKcal} onChange={setActiveKcal} step={10} coarseStep={100} min={0} decimals={0} editable />
+          </div>
+          <div>
+            <div className="label">Total kcal</div>
+            <NumberStepper value={totalKcal} onChange={setTotalKcal} step={10} coarseStep={100} min={0} decimals={0} editable />
+          </div>
+        </div>
+        <div className="grid-2">
+          <div>
+            <div className="label">Calories eaten</div>
+            <NumberStepper value={caloriesEaten} onChange={setCaloriesEaten} step={50} coarseStep={250} min={0} decimals={0} editable />
+          </div>
+          <div>
+            <div className="label">Steps</div>
+            <NumberStepper value={steps} onChange={setSteps} step={500} coarseStep={1000} min={0} decimals={0} editable />
+          </div>
+        </div>
+        <div className="grid-2">
+          <div>
+            <div className="label">Resting HR</div>
+            <NumberStepper value={restingHr} onChange={setRestingHr} step={1} coarseStep={5} min={0} decimals={0} editable />
+          </div>
+          <div>
+            <div className="label">Body battery</div>
+            <NumberStepper value={bodyBattery} onChange={setBodyBattery} step={1} coarseStep={10} min={0} decimals={0} editable />
+          </div>
+        </div>
+        <div className="grid-2">
+          <div>
+            <div className="label">Sleep (hr)</div>
+            <NumberStepper value={sleepHours} onChange={setSleepHours} step={0.25} coarseStep={1} min={0} decimals={2} editable />
+          </div>
+          <div>
+            <div className="label">HRV status</div>
+            <input type="text" value={hrvStatus} onChange={(e) => setHrvStatus(e.target.value)} className="text-input" placeholder="balanced / low / high" />
+          </div>
+        </div>
+        <div>
+          <div className="label">Notes</div>
+          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="how do you feel?" />
+        </div>
+        <button onClick={save} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
+          {savedFlash ? '✓ SAVED' : (existing ? 'UPDATE TODAY' : 'SAVE TODAY')}
+        </button>
+
+        {recent.length > 0 && (
+          <div style={{ paddingTop: 8, borderTop: '1px solid var(--border-soft)' }}>
+            <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>RECENT</div>
+            <div className="col gap-2">
+              {recent.map(r => {
+                const balance = (r.caloriesEaten || 0) - (r.totalKcal || 0);
+                const balanceClr = balance < 0 ? 'var(--accent-text)' : balance > 0 ? 'var(--amber-text)' : 'var(--dim)';
+                return (
+                  <div key={r.date} className="row between mono" style={{ fontSize: 11 }}>
+                    <span style={{ color: 'var(--mute)' }}>{r.date}</span>
+                    <span style={{ color: 'var(--dim)' }}>{r.steps || 0} steps · {r.sleepHours || 0}hr · RHR {r.restingHr || 0}</span>
+                    {balance !== 0 && <span style={{ color: balanceClr }}>{balance > 0 ? '+' : ''}{balance} kcal</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // -- blocks -----------------------------------------------------------------
+
+  function BlockCard({ block, summary, isActive, onTap }) {
+    return (
+      <button onClick={() => onTap(block)} className="card card-pad block-card" style={{ textAlign: 'left', width: '100%', border: isActive ? '1px solid var(--accent-border)' : undefined }}>
+        <div className="row between">
+          <div>
+            <div className="row gap-2" style={{ marginBottom: 4 }}>
+              <span style={{ fontWeight: 700, color: 'var(--text)', fontSize: 14 }}>{block.name}</span>
+              {isActive && <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>ACTIVE</span>}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
+              {block.phase} · {block.startDate || '—'} → {block.endDate || 'ongoing'}
+              {block.goal && ` · ${block.goal}`}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--dim)' }}>
+            <div>{summary.sessions} sessions</div>
+            <div>{summary.totalSets} sets</div>
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  function BlockEditModal({ open, onClose, initial, onSave, onEnd }) {
+    const [name, setName] = useState('');
+    const [phase, setPhase] = useState('cut');
+    const [startDate, setStartDate] = useState(isoDate());
+    const [endDate, setEndDate] = useState('');
+    const [goal, setGoal] = useState('');
+    const [notes, setNotes] = useState('');
+    useEffect(() => {
+      if (!open) return;
+      const b = initial || {};
+      setName(b.name || '');
+      setPhase(b.phase || 'cut');
+      setStartDate(b.startDate || isoDate());
+      setEndDate(b.endDate || '');
+      setGoal(b.goal || '');
+      setNotes(b.notes || '');
+    }, [open, initial]);
+    if (!open) return null;
+    const isEdit = !!initial;
+    const save = () => {
+      const next = {
+        ...(initial || {}),
+        id: initial?.id || `block_${startDate.replace(/-/g, '_')}_${Math.floor(Math.random() * 1000)}`,
+        name: name.trim() || 'Untitled block',
+        phase, startDate, endDate: endDate || null, goal, notes,
+        programRef: initial?.programRef || 'custom',
+      };
+      onSave(next);
+      onClose();
+    };
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="row between" style={{ marginBottom: 14 }}>
+            <h2>{isEdit ? 'Edit block' : 'New block'}</h2>
+            <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
+          </div>
+          <div className="col gap-3">
+            <div>
+              <div className="label">Name</div>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="text-input" placeholder="Beach Body Cut v3" />
+            </div>
+            <div>
+              <div className="label">Phase</div>
+              <div className="grid-4">
+                {['cut', 'maintenance', 'bulk', 'recomp'].map(p => (
+                  <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'}>{p.toUpperCase()}</button>
+                ))}
+              </div>
+            </div>
+            <div className="grid-2">
+              <div>
+                <div className="label">Start date</div>
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="text-input" />
+              </div>
+              <div>
+                <div className="label">End date</div>
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" />
+              </div>
+            </div>
+            <div>
+              <div className="label">Goal</div>
+              <input type="text" value={goal} onChange={(e) => setGoal(e.target.value)} className="text-input" placeholder="75kg @ 12% BF" />
+            </div>
+            <div>
+              <div className="label">Notes</div>
+              <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="optional" />
+            </div>
+          </div>
+          <div className="row gap-2" style={{ marginTop: 16 }}>
+            <button onClick={save} className="btn btn-primary flex-1" style={{ padding: '12px' }}>SAVE</button>
+            {isEdit && !initial.endDate && (
+              <button onClick={() => { onEnd(initial); onClose(); }} className="btn btn-dark" style={{ padding: '12px' }}>End now</button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function BlockDrillModal({ open, onClose, block, data, onSessionDelete, onEditBlock }) {
+    if (!open || !block) return null;
+    const sessions = Object.entries(data.sessions || {})
+      .map(([k, v]) => ({ key: k, ...v }))
+      .filter(s => s.blockId === block.id)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const summary = summarizeBlock(data, block.id);
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="row between" style={{ marginBottom: 4 }}>
+            <h2 style={{ fontSize: 16 }}>{block.name}</h2>
+            <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
+            {block.phase} · {block.startDate || '—'} → {block.endDate || 'ongoing'}
+            {block.goal && ` · ${block.goal}`}
+          </div>
+          <div className="grid-3" style={{ marginBottom: 12 }}>
+            <div className="stat-card"><div className="stat-eyebrow">SESSIONS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.sessions}</div></div>
+            <div className="stat-card"><div className="stat-eyebrow">REST DAYS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.restDays}</div></div>
+            <div className="stat-card"><div className="stat-eyebrow">TOTAL SETS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.totalSets}</div></div>
+          </div>
+          <button onClick={() => onEditBlock(block)} className="btn btn-dark" style={{ width: '100%', padding: '10px', fontSize: 12, marginBottom: 12 }}>EDIT BLOCK</button>
+          <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>SESSIONS</div>
+          {sessions.length === 0 ? (
+            <div style={{ fontSize: 12, color: 'var(--mute)', padding: 8 }}>No sessions logged in this block yet.</div>
+          ) : (
+            <div className="col gap-2">
+              {sessions.map(s => <SessionRow key={s.key} session={s} onDelete={() => onSessionDelete(s.key)} />)}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function SessionRow({ session, onDelete }) {
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const totalSets = (session.exercises || []).reduce((sum, ex) => sum + (ex.sets || []).filter(Boolean).length, 0);
+    return (
+      <>
+        <button onClick={() => setSheetOpen(true)} className="card card-pad" style={{ textAlign: 'left', cursor: 'pointer', padding: 12 }}>
+          <div className="row between">
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{session.date}</div>
+              <div style={{ fontSize: 11, color: 'var(--mute)' }}>{session.day?.toUpperCase()} · {totalSets} sets{session.garmin?.duration ? ` · ${session.garmin.duration}min` : ''}</div>
+            </div>
+            <Icon name="chevronDown" size={16} />
+          </div>
+        </button>
+        <EditDeleteSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          label={`${session.date} (${session.day?.toUpperCase()})`}
+          onDelete={onDelete}
+        />
+      </>
+    );
+  }
+
+  function BlocksSection({ data, onUpdate }) {
+    const [creating, setCreating] = useState(false);
+    const [editing, setEditing] = useState(null);
+    const [drillingInto, setDrillingInto] = useState(null);
+
+    const blocks = useMemo(() => listBlocks(data).slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')), [data.blocks]);
+    const active = useMemo(() => getActiveBlock(data), [data.blocks]);
+
+    const saveBlock = (block) => {
+      onUpdate(prev => ({ ...prev, blocks: { ...prev.blocks, [block.id]: block } }));
+    };
+    const endBlock = (block) => {
+      onUpdate(prev => ({ ...prev, blocks: { ...prev.blocks, [block.id]: { ...prev.blocks[block.id], endDate: isoDate() } } }));
+    };
+    const deleteSession = (sessionKey) => {
+      onUpdate(prev => removeSessionFromData(prev, sessionKey));
+    };
+
+    return (
+      <div className="card card-pad col gap-3">
+        <div className="row between">
+          <span style={{ fontWeight: 800, color: 'var(--text)' }}>Training blocks</span>
+          <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW BLOCK</button>
+        </div>
+        {blocks.length === 0 ? (
+          <div style={{ fontSize: 12, color: 'var(--mute)' }}>No blocks yet. Create one to start tracking phases.</div>
+        ) : (
+          <div className="col gap-2">
+            {blocks.map(b => (
+              <BlockCard key={b.id} block={b} summary={summarizeBlock(data, b.id)} isActive={active?.id === b.id} onTap={setDrillingInto} />
+            ))}
+          </div>
+        )}
+        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} />
+        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} />
+        <BlockDrillModal
+          open={!!drillingInto}
+          onClose={() => setDrillingInto(null)}
+          block={drillingInto}
+          data={data}
+          onSessionDelete={deleteSession}
+          onEditBlock={(b) => { setDrillingInto(null); setEditing(b); }}
+        />
+      </div>
+    );
+  }
+
+  // -- rest days surface ------------------------------------------------------
+
+  function RestDaysSection({ data }) {
+    const recent = useMemo(() => {
+      return Object.values(data.restDays || {})
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .slice(0, 5);
+    }, [data.restDays]);
+    if (!recent.length) return null;
+    return (
+      <div className="card card-pad col gap-2">
+        <div className="row gap-2"><Icon name="coffee" size={16} /><span style={{ fontWeight: 800, color: 'var(--text)' }}>Recent rest days</span></div>
+        {recent.map((r, i) => (
+          <div key={i} className="row between mono" style={{ fontSize: 11, paddingTop: i === 0 ? 0 : 6, borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }}>
+            <span style={{ color: 'var(--mute)' }}>{r.date}</span>
+            <span style={{ color: 'var(--dim)', textAlign: 'right' }}>
+              {r.activity} · {r.duration || 0}min · {r.steps || 0} steps{r.homeRoutine ? ' · ✓home' : ''}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // -- data controls ----------------------------------------------------------
+
+  function DataControlsSection({ data, onUpdate }) {
+    const [importing, setImporting] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importErr, setImportErr] = useState('');
+    const [clearStep, setClearStep] = useState(0);
+
+    const doExport = () => downloadJSON({ ...data, exportedAt: new Date().toISOString() }, `trainloop-${isoDate()}.json`);
+    const doImport = () => {
+      setImportErr('');
+      try {
+        const parsed = JSON.parse(importText);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Not an object');
+        if (!parsed.sessions && !parsed.history && !parsed.blocks) throw new Error('Missing expected keys (sessions/history/blocks)');
+        const next = { ...INITIAL_DATA, ...parsed };
+        delete next.exportedAt;
+        onUpdate(() => next);
+        setImporting(false);
+        setImportText('');
+      } catch (e) {
+        setImportErr(e.message || 'Invalid JSON');
+      }
+    };
+    const doClear = () => {
+      if (clearStep === 0) { setClearStep(1); return; }
+      if (clearStep === 1) {
+        onUpdate(() => JSON.parse(JSON.stringify(INITIAL_DATA)));
+        setClearStep(0);
+      }
+    };
+
+    return (
+      <div className="card card-pad col gap-3">
+        <div style={{ fontWeight: 800, color: 'var(--text)' }}>Data controls</div>
+        <button onClick={doExport} className="btn btn-dark" style={{ padding: '12px' }}>EXPORT ALL DATA (JSON)</button>
+        <button onClick={() => setImporting(true)} className="btn btn-dark" style={{ padding: '12px' }}>IMPORT DATA (JSON)</button>
+        {clearStep === 0 ? (
+          <button onClick={doClear} className="btn btn-dark" style={{ padding: '12px', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>CLEAR ALL DATA</button>
+        ) : (
+          <div className="col gap-2" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 12, color: 'var(--text)' }}>This wipes every session, history entry, measurement, and block. Are you sure?</div>
+            <div className="row gap-2">
+              <button onClick={() => setClearStep(0)} className="btn btn-dark flex-1" style={{ padding: '10px' }}>Cancel</button>
+              <button onClick={doClear} className="btn flex-1" style={{ padding: '10px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>WIPE EVERYTHING</button>
+            </div>
+          </div>
+        )}
+
+        {importing && (
+          <div className="modal-backdrop" onClick={() => setImporting(false)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="row between" style={{ marginBottom: 12 }}>
+                <h2>Import data</h2>
+                <button onClick={() => setImporting(false)} className="close"><Icon name="x" size={18} /></button>
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--dim)', marginBottom: 10 }}>Paste a previous JSON export. This will REPLACE all current data.</div>
+              <textarea value={importText} onChange={(e) => setImportText(e.target.value)} placeholder='{"sessions": {...}, ...}'
+                className="text-input" style={{ minHeight: 200, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }} />
+              {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12, marginTop: 8 }}>✗ {importErr}</div>}
+              <button onClick={doImport} className="btn btn-primary" style={{ width: '100%', marginTop: 12, padding: '12px' }}>PARSE + REPLACE</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // -- root -------------------------------------------------------------------
+
+  function ProfileTab({ data, onUpdate }) {
+    const [editingProfile, setEditingProfile] = useState(false);
+
+    const activeBlock = useMemo(() => getActiveBlock(data), [data.blocks]);
+    const latest = useMemo(() => latestMeasurement(data), [data.measurements]);
+    const overCap = useMemo(() => findOverCapExercise(data), [data.history, data.bannerState]);
+
+    const saveProfile = (profile) => onUpdate(prev => ({ ...prev, profile }));
+    const dismissCap = () => {
+      if (!overCap) return;
+      onUpdate(prev => ({
+        ...prev,
+        bannerState: {
+          ...prev.bannerState,
+          historyCap: {
+            ...(prev.bannerState?.historyCap || {}),
+            dismissedExerciseIds: [
+              ...((prev.bannerState?.historyCap?.dismissedExerciseIds) || []),
+              overCap.exId,
+            ],
+          },
+        },
+      }));
+    };
+    const exportFromBanner = () => downloadJSON({ ...data, exportedAt: new Date().toISOString() }, `trainloop-${isoDate()}.json`);
+
+    return (
+      <div className="col gap-4">
+        <IdentityCard profile={data.profile || {}} activeBlock={activeBlock} latest={latest} onEditProfile={() => setEditingProfile(true)} />
+        <HistoryCapBanner entry={overCap} onDismiss={dismissCap} onExport={exportFromBanner} />
+        <DailyCheckIn data={data} onUpdate={onUpdate} />
+        <BlocksSection data={data} onUpdate={onUpdate} />
+        <RestDaysSection data={data} />
+        <DataControlsSection data={data} onUpdate={onUpdate} />
+
+        <ProfileEditModal open={editingProfile} onClose={() => setEditingProfile(false)} profile={data.profile || {}} onSave={saveProfile} />
+      </div>
+    );
+  }
+
+  window.TL.components.ProfileTab = ProfileTab;
+})();

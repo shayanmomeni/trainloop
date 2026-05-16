@@ -244,6 +244,9 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+.tabbar-inner.tabbar-4 { grid-template-columns: repeat(4, 1fr); }
+.tabbar-inner.tabbar-5 { grid-template-columns: repeat(5, 1fr); }
+.tabbar-inner.tabbar-6 { grid-template-columns: repeat(6, 1fr); }
 .tab-btn { background: transparent; border: none; padding: 10px 0 12px; color: var(--mute); display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .tab-btn .lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; }
 .tab-btn.active { color: var(--text); }
@@ -443,3 +446,19 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
 }
 .sheet-action-danger:hover { background: rgba(239,68,68,0.18); }
 .long-pressable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Profile bits */
+.cap-banner {
+  background: rgba(251,191,36,0.08);
+  border: 1px solid var(--amber-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.block-card {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.block-card:hover { background: rgba(255,255,255,0.02); }

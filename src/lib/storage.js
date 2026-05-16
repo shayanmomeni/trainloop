@@ -16,18 +16,20 @@
 
   const INITIAL_DATA = {
     version: 2,
+    profile: {},       // { name, age, heightCm }
     sessions: {},      // key: "YYYY-MM-DD:<day>" → session object
     restDays: {},      // key: "YYYY-MM-DD:<day>" → rest log object
     history: {},       // key: exercise.id → array of past sessions (capped at HISTORY_CAP)
     dailyMetrics: {},  // key: "YYYY-MM-DD" → { activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes }
-    blocks: {},        // reserved for Phase 2.1 (training blocks)
-    measurements: {},  // reserved for Phase 2.3 (body measurements)
-    bannerState: {},   // { historyCap: { lastNotifiedExerciseId, lastNotifiedAt } }
+    blocks: {},        // key: block.id → block object (see lib/blocks.js)
+    measurements: {},  // key: "YYYY-MM-DD" → measurement object (Phase 2.3)
+    bannerState: {},   // { historyCap: { dismissedExerciseIds: [...] } }
   };
 
   function mergeWithInitial(d) {
     return {
       version:       d.version || 1,
+      profile:       d.profile       || {},
       sessions:      d.sessions      || {},
       restDays:      d.restDays      || {},
       history:       d.history       || {},
