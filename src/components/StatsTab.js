@@ -162,9 +162,16 @@
       return t;
     }, []);
 
-    const observedSets = useMemo(() => {
+    // "Volume vs target" is always a weekly question, so this section uses
+    // a fixed last-7-days window regardless of the date toggle. Previously
+    // dividing by the toggle's window-weeks gave misleading rates like
+    // "1.9/13 sets/wk" when the user just had 1 week of data inside a 30-day
+    // scope.
+    const last7Cutoff = useMemo(() => shiftISO(today, -6), [today]);
+    const observedSetsThisWeek = useMemo(() => {
       const o = {};
-      for (const s of scopedSessions) {
+      for (const s of allSessions) {
+        if (!s.date || s.date < last7Cutoff) continue;
         for (let i = 0; i < (s.exercises || []).length; i++) {
           const def = PROGRAM[s.day]?.exercises?.[i];
           if (!def) continue;
@@ -174,19 +181,23 @@
         }
       }
       return o;
-    }, [scopedSessions]);
+    }, [allSessions, last7Cutoff]);
 
     const volumeRows = useMemo(() => {
       return BODY_PART_ORDER
         .filter(bp => (weeklyTarget[bp] || 0) > 0)
         .map(bp => {
           const target = weeklyTarget[bp];
-          const total = observedSets[bp] || 0;
-          const weekly = total / weeksInScope;
-          const pct = target > 0 ? weekly / target : 0;
-          return { bp, target, total, weekly, pct };
+          const actual = observedSetsThisWeek[bp] || 0;
+          const pct = target > 0 ? actual / target : 0;
+          return { bp, target, actual, pct };
         });
-    }, [weeklyTarget, observedSets, weeksInScope]);
+    }, [weeklyTarget, observedSetsThisWeek]);
+
+    const totalSetsThisWeek = useMemo(
+      () => Object.values(observedSetsThisWeek).reduce((s, n) => s + n, 0),
+      [observedSetsThisWeek]
+    );
 
     // --- 4. Per-exercise progression ----------------------------------------
     const allExercises = useMemo(() => Object.values(PROGRAM).flatMap(d => d.exercises || []), []);
@@ -328,16 +339,16 @@
           </div>
         </div>
 
-        {/* 3. Volume vs target */}
+        {/* 3. This week's volume vs target — fixed 7-day window */}
         <div className="card">
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="barChart" size={16} />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Volume vs target</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>sets/wk · vs program</span>
+            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>This week's volume</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>last 7 days · vs program target</span>
           </div>
           <div style={{ padding: 14 }}>
-            {volumeRows.every(r => r.weekly === 0) ? (
-              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No working sets logged in this window.</div>
+            {totalSetsThisWeek === 0 ? (
+              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No working sets logged in the last 7 days.</div>
             ) : (
               <div className="col gap-2">
                 {volumeRows.map(r => {
@@ -348,9 +359,9 @@
                       <div className="row between" style={{ fontSize: 11 }}>
                         <span style={{ color: 'var(--dim)' }}>{r.bp.toUpperCase()}</span>
                         <span className="mono">
-                          <span style={{ color: 'var(--text)' }}>{r.weekly.toFixed(1)}</span>
+                          <span style={{ color: 'var(--text)' }}>{r.actual}</span>
                           <span style={{ color: 'var(--mute)' }}>/{r.target}</span>
-                          <span style={{ color: 'var(--mute)' }}> sets/wk · </span>
+                          <span style={{ color: 'var(--mute)' }}> sets · </span>
                           <span style={{ color }}>{pctLabel}</span>
                         </span>
                       </div>
