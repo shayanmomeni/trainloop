@@ -427,7 +427,7 @@
     );
   }
 
-  function BlockEditModal({ open, onClose, initial, onSave, onEnd, data }) {
+  function BlockEditModal({ open, onClose, initial, onSave, onEnd, onDelete, data }) {
     const [name, setName] = useState('');
     const [phase, setPhase] = useState('cut');
     const [startDate, setStartDate] = useState(isoDate());
@@ -435,6 +435,7 @@
     const [goal, setGoal] = useState('');
     const [notes, setNotes] = useState('');
     const [programRef, setProgramRef] = useState(BUILTIN_PROGRAM_ID);
+    const [deleteStep, setDeleteStep] = useState(0);
     useEffect(() => {
       if (!open) return;
       const b = initial || {};
@@ -445,6 +446,7 @@
       setGoal(b.goal || '');
       setNotes(b.notes || '');
       setProgramRef(b.programRef || BUILTIN_PROGRAM_ID);
+      setDeleteStep(0);
     }, [open, initial]);
     if (!open) return null;
     const isEdit = !!initial;
@@ -517,6 +519,25 @@
               <button onClick={() => { onEnd(initial); onClose(); }} className="btn btn-dark" style={{ padding: '12px' }}>End now</button>
             )}
           </div>
+
+          {isEdit && (
+            deleteStep === 0 ? (
+              <button onClick={() => setDeleteStep(1)} className="btn btn-dark"
+                style={{ width: '100%', marginTop: 8, padding: '10px', color: 'var(--red-text)', borderColor: 'var(--red-border)', fontSize: 12 }}>
+                DELETE BLOCK
+              </button>
+            ) : (
+              <div className="col gap-2" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12, marginTop: 8 }}>
+                <div style={{ fontSize: 12, color: 'var(--text)' }}>
+                  Delete <strong>{initial.name}</strong>? Sessions/rest-days stay in your data but become Unassigned (you can reassign them below).
+                </div>
+                <div className="row gap-2">
+                  <button onClick={() => setDeleteStep(0)} className="btn btn-dark flex-1" style={{ padding: '10px' }}>Cancel</button>
+                  <button onClick={() => { onDelete?.(initial.id); onClose(); }} className="btn flex-1" style={{ padding: '10px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Confirm delete</button>
+                </div>
+              </div>
+            )
+          )}
         </div>
       </div>
     );
@@ -769,6 +790,46 @@
     );
   }
 
+  function UnassignedSessionRow({ session, blocks, onReassign, onDelete }) {
+    const [picking, setPicking] = useState(false);
+    const [pickedId, setPickedId] = useState(blocks[0]?.id || '');
+    const totalSets = (session.exercises || []).reduce((sum, ex) => sum + (ex.sets || []).filter(Boolean).length, 0);
+    return (
+      <div className="card card-pad" style={{ padding: 12, borderColor: 'var(--amber-border)' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{session.date}</div>
+        <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>
+          {session.day?.toUpperCase()} · {totalSets} sets · was in <span className="mono" style={{ color: 'var(--dim)' }}>{session.blockId}</span>
+        </div>
+        <div className="row gap-2" style={{ marginTop: 8 }}>
+          {!picking ? (
+            <>
+              <button onClick={() => setPicking(true)} disabled={blocks.length === 0}
+                className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
+                REASSIGN
+              </button>
+              <button onClick={onDelete}
+                className="btn btn-dark"
+                style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>
+                DELETE SESSION
+              </button>
+            </>
+          ) : (
+            <>
+              <select value={pickedId} onChange={(e) => setPickedId(e.target.value)} className="select-input" style={{ flex: 1 }}>
+                {blocks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+              <button onClick={() => { if (pickedId) { onReassign(pickedId); setPicking(false); } }}
+                className="btn btn-primary" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
+                MOVE
+              </button>
+              <button onClick={() => setPicking(false)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10 }}>×</button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   function BlocksSection({ data, onUpdate }) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -783,9 +844,34 @@
     const endBlock = (block) => {
       onUpdate(prev => ({ ...prev, blocks: { ...prev.blocks, [block.id]: { ...prev.blocks[block.id], endDate: isoDate() } } }));
     };
+    const deleteBlock = (blockId) => {
+      onUpdate(prev => {
+        const { [blockId]: _gone, ...rest } = (prev.blocks || {});
+        return { ...prev, blocks: rest };
+      });
+    };
     const deleteSession = (sessionKey) => {
       onUpdate(prev => removeSessionFromData(prev, sessionKey));
     };
+    const reassignSession = (sessionKey, newBlockId) => {
+      onUpdate(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, blockId: newBlockId } },
+        };
+      });
+    };
+
+    // Detect orphans: sessions referencing a blockId that no longer exists.
+    const blockIds = useMemo(() => new Set(Object.keys(data.blocks || {})), [data.blocks]);
+    const orphanedSessions = useMemo(() => {
+      return Object.entries(data.sessions || {})
+        .filter(([_k, s]) => s.blockId && !blockIds.has(s.blockId))
+        .map(([k, s]) => ({ key: k, ...s }))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }, [data.sessions, blockIds]);
 
     return (
       <div className="col gap-3">
@@ -803,8 +889,30 @@
             ))}
           </div>
         )}
-        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} data={data} />
-        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} data={data} />
+
+        {orphanedSessions.length > 0 && (
+          <div className="col gap-2" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
+            <div className="row between">
+              <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--amber-text)' }}>Unassigned sessions</span>
+              <span style={{ fontSize: 11, color: 'var(--mute)' }}>{orphanedSessions.length}</span>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
+              Their block was deleted. Pick a new block or delete the session.
+            </div>
+            {orphanedSessions.map(s => (
+              <UnassignedSessionRow
+                key={s.key}
+                session={s}
+                blocks={blocks}
+                onReassign={(newId) => reassignSession(s.key, newId)}
+                onDelete={() => deleteSession(s.key)}
+              />
+            ))}
+          </div>
+        )}
+
+        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
+        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
         <BlockDrillModal
           open={!!drillingInto}
           onClose={() => setDrillingInto(null)}
