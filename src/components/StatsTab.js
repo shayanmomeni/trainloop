@@ -106,6 +106,8 @@
     const weightSeries = sortedMeasurements.map(m => ({ x: m.date, y: m.weightKg }));
 
     // --- 2. Calendar grid (last 30 days fixed) -------------------------------
+    // Cells are capped at today's date — no future positions are ever
+    // generated (no trailing empty cells either; the last row can be partial).
     const calendarCells = useMemo(() => {
       const sessionsByDate = {};
       const restsByDate = {};
@@ -114,6 +116,7 @@
 
       const cells = [];
       const todayD = parseISODate(today);
+      const todayMs = todayD.getTime();
       const startD = new Date(todayD);
       startD.setDate(todayD.getDate() - 29); // 30 days inclusive
       // leading empty cells to align to weekday (Sunday-start week)
@@ -121,6 +124,7 @@
       for (let i = 0; i < 30; i++) {
         const d = new Date(startD);
         d.setDate(startD.getDate() + i);
+        if (d.getTime() > todayMs) break; // safety: never render future cells
         const iso = isoDate(d);
         const sess = sessionsByDate[iso];
         const rest = restsByDate[iso];
@@ -130,9 +134,21 @@
         else if (rest) color = 'blue';
         cells.push({ date: iso, dayNum: d.getDate(), monthFirst: d.getDate() === 1, color, key: iso });
       }
-      while (cells.length % 7 !== 0) cells.push({ empty: true, key: `trail-${cells.length}` });
+      // intentionally NO trailing-empty pad — the last row stops at today.
       return cells;
     }, [allSessions, data.restDays, today]);
+
+    const monthsSpanned = useMemo(() => {
+      const seen = new Set();
+      const labels = [];
+      for (const cell of calendarCells) {
+        if (cell.empty) continue;
+        const d = parseISODate(cell.date);
+        const label = d.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+        if (!seen.has(label)) { seen.add(label); labels.push(label); }
+      }
+      return labels;
+    }, [calendarCells]);
 
     // --- 3. Volume vs target -------------------------------------------------
     const weeklyTarget = useMemo(() => {
@@ -284,6 +300,13 @@
             <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>tap a day to open it</span>
           </div>
           <div style={{ padding: 12 }}>
+            {monthsSpanned.length > 0 && (
+              <div className="row gap-2" style={{ fontSize: 10, fontWeight: 800, color: 'var(--mute)', letterSpacing: '0.18em', marginBottom: 8, justifyContent: 'center' }}>
+                {monthsSpanned.map((m, i) => (
+                  <span key={m}>{m}{i < monthsSpanned.length - 1 ? ' ·' : ''}</span>
+                ))}
+              </div>
+            )}
             <div className="cal-grid">
               {calendarCells.map(cell => (
                 cell.empty
