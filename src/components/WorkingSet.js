@@ -141,17 +141,28 @@
       <div className="set-row editing">
         <div className="section-eyebrow ws" style={{ marginBottom: 10 }}>WORKING SET {setIdx + 1}</div>
         <div className="col gap-3">
-          {exercise.loadType !== 'bodyweight' && (
+          {exercise.loadType === 'bodyweight' ? (
             <div>
-              <div className="label">Weight ({weightSuffix})</div>
-              <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={1.25} coarseStep={5} editable big />
-              {exercise.loadType === 'plate' && <div className="mute-text" style={{ fontSize: 11, marginTop: 4, marginLeft: 8 }}>= {weight * 2}kg total on machine</div>}
+              <div className="label">Reps ({exercise.repsMin}-{exercise.repsMax} target)</div>
+              <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={0} decimals={0} editable />
             </div>
+          ) : (
+            <>
+              <div className="grid-2">
+                <div>
+                  <div className="label">Weight ({weightSuffix})</div>
+                  <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={1.25} coarseStep={5} editable />
+                </div>
+                <div>
+                  <div className="label">Reps ({exercise.repsMin}-{exercise.repsMax})</div>
+                  <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={0} decimals={0} editable />
+                </div>
+              </div>
+              {exercise.loadType === 'plate' && (
+                <div className="mute-text" style={{ fontSize: 10, marginTop: -4 }}>= {weight * 2}kg total on machine</div>
+              )}
+            </>
           )}
-          <div>
-            <div className="label">Reps ({exercise.repsMin}-{exercise.repsMax} target)</div>
-            <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={0} decimals={0} editable big />
-          </div>
           <div>
             <div className="label">Effort (after last rep)</div>
             <EffortButtons value={effort} onChange={setEffort} />

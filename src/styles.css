@@ -100,20 +100,22 @@ input { font-family: inherit; }
   border-radius: 4px;
 }
 
-/* Stepper */
-.stepper { display: inline-flex; align-items: center; gap: 8px; }
+/* Stepper — flex so the value cell shrinks to fit narrow grid columns at 380px */
+.stepper { display: flex; align-items: center; gap: 8px; }
 .stepper-btn {
   width: 40px; height: 40px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
   color: var(--text);
+  flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .stepper-btn:hover { background: #333; }
 .stepper-val {
-  min-width: 92px;
-  padding: 8px 14px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
   text-align: center;
   background: rgba(42,42,42,0.6);
   border-radius: 10px;
@@ -138,28 +140,31 @@ input { font-family: inherit; }
 }
 input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 
-/* Effort buttons */
+/* Effort buttons — inline pill row, 56px tall total; outlined when unselected, filled when active */
 .effort-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .effort-btn {
-  padding: 10px 4px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background: var(--card);
+  height: 56px;
+  padding: 0 6px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: transparent;
   color: var(--dim);
-  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.effort-btn .lbl { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; }
-.effort-btn .sub { font-size: 10px; opacity: 0.8; margin-top: 2px; }
-.effort-btn:hover { border-color: var(--border); }
+.effort-btn:hover { color: var(--text); }
 
-.effort-easy { background: var(--blue-dim); color: var(--blue-text); }
-.effort-easy.active { background: var(--blue); color: #fff; border-color: var(--blue-border); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
-.effort-good { background: var(--accent-dim); color: var(--accent-text); }
-.effort-good.active { background: var(--accent); color: #000; border-color: var(--accent-border); box-shadow: 0 0 0 3px rgba(163,230,53,0.12); }
-.effort-limit { background: var(--amber-dim); color: var(--amber-text); }
-.effort-limit.active { background: var(--amber); color: #000; border-color: var(--amber-border); box-shadow: 0 0 0 3px rgba(251,191,36,0.12); }
-.effort-fail { background: var(--red-dim); color: var(--red-text); }
-.effort-fail.active { background: var(--red); color: #fff; border-color: var(--red-border); box-shadow: 0 0 0 3px rgba(239,68,68,0.12); }
+.effort-easy         { border-color: var(--blue-border);   color: var(--blue-text);   }
+.effort-easy.active  { border-color: var(--blue);          background: var(--blue);   color: #fff; }
+.effort-good         { border-color: var(--accent-border); color: var(--accent-text); }
+.effort-good.active  { border-color: var(--accent);        background: var(--accent); color: #000; }
+.effort-limit        { border-color: var(--amber-border);  color: var(--amber-text);  }
+.effort-limit.active { border-color: var(--amber);         background: var(--amber);  color: #000; }
+.effort-fail         { border-color: var(--red-border);    color: var(--red-text);    }
+.effort-fail.active  { border-color: var(--red);           background: var(--red);    color: #fff; }
 
 /* Warmup row */
 .wu-row {
@@ -216,8 +221,8 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   flex-shrink: 0;
 }
 .ex-num.done { background: var(--accent-dim); color: var(--accent-text); }
-.ex-meta { font-size: 11px; color: var(--dim); }
-.ex-meta .k { color: var(--mute); }
+.ex-meta { font-size: 11px; color: var(--dim); line-height: 1.7; }
+.ex-meta .k { color: var(--mute); margin-right: 2px; }
 .ex-body { padding: 0 14px 14px 14px; border-top: 1px solid var(--border-soft); padding-top: 12px; }
 
 .info-line { font-size: 12px; color: var(--dim); font-style: italic; display: flex; gap: 8px; align-items: flex-start; }

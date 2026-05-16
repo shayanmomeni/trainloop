@@ -192,8 +192,7 @@
           const cls = `effort-btn effort-${e.cls}${active ? ' active' : ''}`;
           return (
             <button key={e.id} onClick={() => onChange(e.id)} className={cls}>
-              <div className="lbl">{e.label}</div>
-              <div className="sub">{e.sub}</div>
+              {e.label}
             </button>
           );
         })}
