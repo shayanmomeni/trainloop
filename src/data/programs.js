@@ -72,6 +72,17 @@
 
   window.TL.DAY_ORDER = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
+  // 12-minute daily mobility routine. priority=true items drive the streak:
+  // a day "counts" for the streak only if every priority item is checked.
+  window.TL.HOME_ROUTINE = [
+    { id: 'couch-stretch', name: 'Couch Stretch',  detail: '90 sec each side',    priority: true },
+    { id: 'pigeon-pose',   name: 'Pigeon Pose',    detail: '60 sec each side' },
+    { id: 'glute-bridge',  name: 'Glute Bridge',   detail: '2 × 15' },
+    { id: 'dead-bug',      name: 'Dead Bug',       detail: '2 × 10 each side',    priority: true },
+    { id: 'cat-cow',       name: 'Cat-Cow',        detail: '10 reps' },
+    { id: 'wall-sit',      name: 'Wall Sit',       detail: '30-60 sec (optional)' },
+  ];
+
   window.TL.EFFORT_LEVELS = [
     { id: 'easy',   label: 'EASY',  sub: '3+ in tank',  cls: 'easy' },
     { id: 'good',   label: 'GOOD',  sub: '1-2 in tank', cls: 'good' },

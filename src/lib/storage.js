@@ -23,6 +23,7 @@
     dailyMetrics: {},  // key: "YYYY-MM-DD" → { activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes }
     blocks: {},        // key: block.id → block object (see lib/blocks.js)
     measurements: {},  // key: "YYYY-MM-DD" → measurement object (Phase 2.3)
+    homeRoutine: {},   // key: "YYYY-MM-DD" → { items: { <exercise.id>: timestamp|null } }
     bannerState: {},   // { historyCap: { dismissedExerciseIds: [...] } }
   };
 
@@ -36,6 +37,7 @@
       dailyMetrics:  d.dailyMetrics  || {},
       blocks:        d.blocks        || {},
       measurements:  d.measurements  || {},
+      homeRoutine:   d.homeRoutine   || {},
       bannerState:   d.bannerState   || {},
     };
   }
