@@ -81,11 +81,26 @@
     }, [rangeDays, allSessions]);
 
     // --- 1. Beach body progress ----------------------------------------------
+    // Source: ONLY data.measurements (written exclusively by MeasurementsTab's
+    // saveEntry). No fallback, no other read path. If the Body tab shows
+    // "No measurements yet" the user's data.measurements is {} and this
+    // filter returns []. To audit yourself in the browser: DevTools →
+    // Application → IndexedDB → trainloop-db → kv → trainloop-data →
+    // expand `measurements` — if any entries are there, that's where the
+    // weight comes from.
     const sortedMeasurements = useMemo(() => {
       return Object.values(data.measurements || {})
-        .filter(m => m && typeof m.weightKg === 'number' && m.weightKg > 0)
+        .filter(m =>
+          m
+          && typeof m === 'object'
+          && typeof m.weightKg === 'number'
+          && Number.isFinite(m.weightKg)
+          && m.weightKg > 0
+          && typeof m.date === 'string'
+          && m.date.length > 0
+        )
         .slice()
-        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        .sort((a, b) => a.date.localeCompare(b.date));
     }, [data.measurements]);
 
     const bodyStats = useMemo(() => {
