@@ -449,11 +449,14 @@
     if (!open) return null;
     const isEdit = !!initial;
     const availablePrograms = listAllPrograms(data || {});
+    const trimmedName = name.trim();
+    const canSave = trimmedName.length > 0;
     const save = () => {
+      if (!canSave) return;
       const next = {
         ...(initial || {}),
         id: initial?.id || `block_${startDate.replace(/-/g, '_')}_${Math.floor(Math.random() * 1000)}`,
-        name: name.trim() || 'Untitled block',
+        name: trimmedName,
         phase, startDate, endDate: endDate || null, goal, notes,
         programRef: programRef || BUILTIN_PROGRAM_ID,
       };
@@ -469,8 +472,9 @@
           </div>
           <div className="col gap-3">
             <div>
-              <div className="label">Name</div>
+              <div className="label">Name <span style={{ color: 'var(--red-text)', textTransform: 'none', letterSpacing: 0 }}>·</span> required</div>
               <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="text-input" placeholder="Beach Body Cut v3" />
+              {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Name can't be empty.</div>}
             </div>
             <div>
               <div className="label">Phase</div>
@@ -508,7 +512,7 @@
             </div>
           </div>
           <div className="row gap-2" style={{ marginTop: 16 }}>
-            <button onClick={save} className="btn btn-primary flex-1" style={{ padding: '12px' }}>SAVE</button>
+            <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1" style={{ padding: '12px' }}>SAVE</button>
             {isEdit && !initial.endDate && (
               <button onClick={() => { onEnd(initial); onClose(); }} className="btn btn-dark" style={{ padding: '12px' }}>End now</button>
             )}

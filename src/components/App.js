@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
+  const { ensureBlocksMigrated, cleanupUntitledBlocks, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -56,9 +56,10 @@
       (async () => {
         const loaded = await loadAll();
         const migrated = ensureBlocksMigrated(loaded);
+        const cleaned = cleanupUntitledBlocks(migrated);
         if (cancelled) return;
-        setData(migrated);
-        if (migrated !== loaded) saveAll(migrated);
+        setData(cleaned);
+        if (cleaned !== loaded) saveAll(cleaned);
       })();
       return () => { cancelled = true; };
     }, [authed]);

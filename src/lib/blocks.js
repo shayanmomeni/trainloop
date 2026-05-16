@@ -37,6 +37,31 @@
     return blocks.slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))[0] || null;
   }
 
+  // Idempotent cleanup: drops blocks named "Untitled block" that have no
+  // sessions or rest-days referencing their id. Older data may have these
+  // from before name-validation was added.
+  function cleanupUntitledBlocks(data) {
+    const blocks = data?.blocks || {};
+    const sessions = Object.values(data?.sessions || {});
+    const restDays = Object.values(data?.restDays || {});
+    const referencedIds = new Set([
+      ...sessions.map(s => s?.blockId).filter(Boolean),
+      ...restDays.map(r => r?.blockId).filter(Boolean),
+    ]);
+    let mutated = false;
+    const kept = {};
+    for (const [id, b] of Object.entries(blocks)) {
+      const isUntitled = !b?.name || b.name.trim() === '' || b.name.trim().toLowerCase() === 'untitled block';
+      if (isUntitled && !referencedIds.has(id)) {
+        mutated = true;
+        continue; // drop
+      }
+      kept[id] = b;
+    }
+    if (!mutated) return data;
+    return { ...data, blocks: kept };
+  }
+
   // Idempotent migration: ensures at least the builtin block exists if none do,
   // then back-fills blockId on any session/rest record that lacks one.
   function ensureBlocksMigrated(data) {
@@ -198,7 +223,7 @@
   window.TL.blocks = {
     BUILTIN_BLOCK_ID, BUILTIN_BLOCK,
     BUILTIN_PROGRAM_ID,
-    listBlocks, getActiveBlock, ensureBlocksMigrated, summarizeBlock,
+    listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupUntitledBlocks, summarizeBlock,
     dayOfBlock, lengthOfBlock,
     builtinProgramObject, getProgramObjectById, getProgramDaysById,
     getActiveProgramDays, listAllPrograms, programExerciseCount,
