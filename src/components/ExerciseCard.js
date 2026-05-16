@@ -1,35 +1,64 @@
 // ExerciseCard — collapsible card showing one exercise + its warm-ups + working sets.
+// When the user has applied an in-session replacement, the card runs against
+// an "effective exercise" (effEx) that swaps in the custom name / loadType /
+// bodyPart while keeping the program's sets / reps / rest / warm-up policy.
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { useState } = React;
-  const { Icon, WarmupRow, SetRow } = window.TL.components;
+  const { Icon, WarmupRow, SetRow, ReplaceExerciseModal } = window.TL.components;
   const { suggestNext } = window.TL.logic;
   const { formatWeight, isoDate } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, phase, viewDate, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
+  function ExerciseCard({
+    exercise, idx, sessionData, history, phase, viewDate,
+    onSetSave, onWarmupSave, onSetDelete, onWarmupDelete,
+    onReplace, onUndoReplace,
+  }) {
     const [expanded, setExpanded] = useState(false);
     const [showReason, setShowReason] = useState(false);
+    const [showReplace, setShowReplace] = useState(false);
+
+    const replacement = sessionData?.replacement;
+    // Effective exercise: replacement overrides name + loadType + bodyPart;
+    // everything else (sets, repsMin/Max, rest, warmup, note) inherits.
+    const effEx = replacement ? {
+      ...exercise,
+      name: replacement.customName,
+      loadType: replacement.loadType,
+      bodyPart: replacement.bodyPart,
+    } : exercise;
+
     const completed = (sessionData?.sets || []).filter(s => s).length;
-    const totalSets = exercise.sets;
+    const totalSets = effEx.sets;
     const isDone = completed >= totalSets;
-    // history snapshots write on every save (App.js handleSetSave), so the
-    // currently-viewed date's entry can sit in `history` mid-session. The
-    // "last session" + suggestion logic want the PREVIOUS workout, so filter
-    // the viewed date out for both.
+
+    // history snapshots write on every save; the currently-viewed date's entry
+    // can sit in `history` mid-session. The "last session" + suggestion logic
+    // want the PREVIOUS workout, so filter the viewed date out.
     const cursorDate = viewDate || isoDate();
     const pastHistory = (history || []).filter(h => h.date !== cursorDate);
-    const suggestion = suggestNext(pastHistory, exercise, { phase });
+    const suggestion = suggestNext(pastHistory, effEx, { phase });
     const last = pastHistory.length ? pastHistory[pastHistory.length - 1] : null;
     const firstSavedWeight = sessionData?.sets?.find(s => s)?.weight;
     const firstSavedReps = sessionData?.sets?.find(s => s)?.reps;
     const seedWeight = firstSavedWeight ?? suggestion?.weight ?? 0;
-    const seedReps = firstSavedReps ?? exercise.repsMax;
+    const seedReps = firstSavedReps ?? effEx.repsMax;
     const warmups = sessionData?.warmups || [null, null, null];
 
+    const toggle = () => setExpanded(v => !v);
+
     return (
-      <div className={`card${isDone ? ' card-done' : ''}`}>
-        <button onClick={() => setExpanded(!expanded)} className="ex-head">
+      <div className={`card${isDone ? ' card-done' : ''}${replacement ? ' card-replaced' : ''}`}>
+        {/* Header is a div+role=button so the inline REPLACE control can be a
+            real nested <button> without violating HTML nesting rules. */}
+        <div
+          className="ex-head"
+          onClick={toggle}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
+          role="button"
+          tabIndex={0}
+        >
           <div className="row gap-3" style={{ alignItems: 'flex-start' }}>
             <div className={`ex-num${isDone ? ' done' : ''}`}>
               {isDone ? <Icon name="check" size={20} /> : idx + 1}
@@ -37,29 +66,48 @@
             <div className="flex-1">
               <div className="row gap-2" style={{ marginBottom: 4 }}>
                 <span className="code-tag">{exercise.code}</span>
-                <span className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{exercise.name}</span>
+                <span className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{effEx.name}</span>
+                {replacement && (
+                  <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>CUSTOM</span>
+                )}
               </div>
+              {replacement && (
+                <div style={{ fontSize: 10, color: 'var(--mute)', marginBottom: 4 }}>
+                  replaces <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
+                </div>
+              )}
               <div className="ex-meta row gap-3" style={{ flexWrap: 'wrap' }}>
-                <span><span className="k">Target:</span> {exercise.sets}×{exercise.repsMin}-{exercise.repsMax}</span>
-                <span><span className="k">Rest:</span> {exercise.rest}</span>
-                {exercise.warmup && <span style={{ color: 'var(--amber-text)', fontWeight: 700 }}>⚡ Warm-up</span>}
+                <span><span className="k">Target:</span> {effEx.sets}×{effEx.repsMin}-{effEx.repsMax}</span>
+                <span><span className="k">Rest:</span> {effEx.rest}</span>
+                {replacement && (
+                  <span style={{ color: 'var(--accent-text)', fontWeight: 700, letterSpacing: '0.1em' }}>{replacement.bodyPart.toUpperCase()}</span>
+                )}
+                {effEx.warmup && <span style={{ color: 'var(--amber-text)', fontWeight: 700 }}>⚡ Warm-up</span>}
               </div>
               <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>
                 <span className="accent-text mono" style={{ fontWeight: 800 }}>{completed}/{totalSets}</span> sets logged
               </div>
             </div>
-            <div style={{ color: 'var(--mute)' }}>
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowReplace(true); }}
+              className="btn-ghost"
+              style={{ padding: '4px 8px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: replacement ? 'var(--accent-text)' : 'var(--dim)', alignSelf: 'flex-start' }}
+              aria-label="Replace exercise"
+            >
+              {replacement ? 'EDIT' : 'REPLACE'}
+            </button>
+            <div style={{ color: 'var(--mute)', paddingTop: 2 }}>
               <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} />
             </div>
           </div>
-        </button>
+        </div>
 
         {expanded && (
           <div className="ex-body col gap-3">
-            {exercise.note && (
+            {effEx.note && !replacement && (
               <div className="info-line">
                 <Icon name="info" size={12} />
-                <span>{exercise.note}</span>
+                <span>{effEx.note}</span>
               </div>
             )}
 
@@ -67,7 +115,7 @@
               <div className="last-box">
                 <div className="last-eyebrow">LAST SESSION ({last.date})</div>
                 <div className="mono" style={{ fontSize: 13, color: 'var(--text)' }}>
-                  {formatWeight(last.sets[0], exercise.loadType)} × {last.sets.map(s => s?.reps ?? '—').join(', ')} reps
+                  {formatWeight(last.sets[0], effEx.loadType)} × {last.sets.map(s => s?.reps ?? '—').join(', ')} reps
                 </div>
                 <div className="suggestion">
                   <Icon name="trendUp" size={12} color="var(--accent)" />
@@ -79,18 +127,19 @@
               </div>
             ) : (
               <div className="last-box" style={{ fontSize: 12, color: 'var(--dim)' }}>
-                <span style={{ color: 'var(--mute)' }}>FIRST TIME — </span>start light, feel it, log what you do
+                <span style={{ color: 'var(--mute)' }}>FIRST TIME — </span>
+                {replacement ? 'no history yet for this custom exercise.' : 'start light, feel it, log what you do'}
               </div>
             )}
 
-            {exercise.warmup && (
+            {effEx.warmup && (
               <>
                 <div className="section-eyebrow wu">
                   <Icon name="flame" size={12} /> WARM-UPS (do these before working sets)
                 </div>
                 <div className="col gap-2">
                   {[0.5, 0.7, 0.85].map((pct, i) => (
-                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={seedWeight} exercise={exercise}
+                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={seedWeight} exercise={effEx}
                       saved={warmups[i]}
                       onSave={(d) => onWarmupSave(i, d)}
                       onDelete={warmups[i] ? () => onWarmupDelete?.(i) : null} />
@@ -107,7 +156,7 @@
                 <SetRow key={i} setIdx={i} set={sessionData?.sets?.[i]}
                   prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                   prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
-                  exercise={exercise}
+                  exercise={effEx}
                   onSave={(data) => onSetSave(i, data)}
                   onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}
@@ -136,6 +185,15 @@
             </div>
           </div>
         )}
+
+        <ReplaceExerciseModal
+          open={showReplace}
+          onClose={() => setShowReplace(false)}
+          exercise={exercise}
+          currentReplacement={replacement}
+          onSave={(r) => onReplace?.(r)}
+          onUndo={() => onUndoReplace?.()}
+        />
       </div>
     );
   }

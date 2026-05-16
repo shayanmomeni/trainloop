@@ -359,6 +359,20 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 }
 .text-input:focus { border-color: var(--mute); }
 
+.select-input {
+  width: 100%;
+  background: rgba(42,42,42,0.6);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+}
+.select-input:focus { border-color: var(--mute); }
+
+.card-replaced { border-color: var(--accent-border); }
+
 .toggle-box {
   width: 50px; height: 50px;
   border-radius: 12px;

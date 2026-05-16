@@ -188,10 +188,12 @@
       for (const s of allSessions) {
         if (!s.date || s.date < last7Cutoff) continue;
         for (let i = 0; i < (s.exercises || []).length; i++) {
+          const sessEx = s.exercises[i];
           const def = PROGRAM[s.day]?.exercises?.[i];
           if (!def) continue;
-          const bp = bodyPartOf(def);
-          const cnt = (s.exercises[i].sets || []).filter(Boolean).length;
+          // Replacement overrides body part if set.
+          const bp = sessEx?.replacement?.bodyPart || bodyPartOf(def);
+          const cnt = (sessEx.sets || []).filter(Boolean).length;
           o[bp] = (o[bp] || 0) + cnt;
         }
       }

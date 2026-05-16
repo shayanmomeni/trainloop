@@ -13,6 +13,28 @@
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
   const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK } = window.TL.blocks;
 
+  // Helpers for replacement-aware history writes. History under a replacement
+  // is keyed by `replacement:${slug}` and the entry carries the replacement
+  // metadata so Stats / future analytics can distinguish it.
+  function historyKeyFor(def, sessEx) {
+    if (sessEx?.replacement?.slug) return `replacement:${sessEx.replacement.slug}`;
+    return def.id;
+  }
+  function historyEntryFor(def, sessEx, dateIso, filledSets) {
+    if (sessEx?.replacement) {
+      return {
+        date: dateIso,
+        loadType: sessEx.replacement.loadType,
+        sets: filledSets,
+        replacement: true,
+        replacedExId: def.id,
+        customName: sessEx.replacement.customName,
+        bodyPart: sessEx.replacement.bodyPart,
+      };
+    }
+    return { date: dateIso, loadType: def.loadType, sets: filledSets };
+  }
+
   function App() {
     const [authed, setAuthed] = useState(() => {
       try { return localStorage.getItem(AUTH_KEY) === 'ok'; } catch { return false; }
@@ -155,21 +177,20 @@
         let newHistory = prev.history;
 
         const def = programDay.exercises[exIdx];
-        const setsArr = newExercises[exIdx].sets;
+        const sessEx = newExercises[exIdx];
+        const setsArr = sessEx.sets;
         const filledSets = setsArr.filter(Boolean);
         // Snapshot history on every save (not just allFilled) so edits after
         // FINISH keep stats fresh. Mid-session entries are filtered out for
-        // suggestion logic in ExerciseCard via a date check.
+        // suggestion logic in ExerciseCard via a date check. When a
+        // replacement is active, the snapshot lives under its own key.
         if (filledSets.length > 0) {
-          const existing = prev.history[def.id] || [];
           const today = viewDate;
+          const histKey = historyKeyFor(def, sessEx);
+          const existing = prev.history[histKey] || [];
           const filtered = existing.filter(h => h.date !== today);
-          const updated = [...filtered, {
-            date: today,
-            loadType: def.loadType,
-            sets: filledSets,
-          }].slice(-HISTORY_CAP);
-          newHistory = { ...prev.history, [def.id]: updated };
+          const updated = [...filtered, historyEntryFor(def, sessEx, today, filledSets)].slice(-HISTORY_CAP);
+          newHistory = { ...prev.history, [histKey]: updated };
         }
 
         return {
@@ -202,25 +223,25 @@
           i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? null : s) } : ex
         );
         const def = programDay.exercises[exIdx];
+        const sessEx = newExercises[exIdx];
         const today = viewDate;
-        const setsAfter = newExercises[exIdx].sets.filter(Boolean);
-        const existing = prev.history[def.id] || [];
+        const setsAfter = sessEx.sets.filter(Boolean);
+        const histKey = historyKeyFor(def, sessEx);
+        const existing = prev.history[histKey] || [];
         const withoutToday = existing.filter(h => h.date !== today);
         // Rewrite today's snapshot with the surviving sets; if nothing left, drop it.
         const newHistory = setsAfter.length > 0
-          ? { ...prev.history, [def.id]: [...withoutToday, {
-              date: today, loadType: def.loadType, sets: setsAfter,
-            }].slice(-HISTORY_CAP) }
+          ? { ...prev.history, [histKey]: [...withoutToday, historyEntryFor(def, sessEx, today, setsAfter)].slice(-HISTORY_CAP) }
           : (withoutToday.length === existing.length
               ? prev.history
-              : { ...prev.history, [def.id]: withoutToday });
+              : { ...prev.history, [histKey]: withoutToday });
         return {
           ...prev,
           sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
           history: newHistory,
         };
       });
-    }, [sessionKey, programDay, updateData]);
+    }, [sessionKey, programDay, updateData, viewDate]);
 
     const handleWarmupDelete = useCallback((exIdx, warmupIdx) => {
       updateData(prev => {
@@ -254,14 +275,11 @@
         compactedExercises.forEach((ex, i) => {
           const def = programDay?.exercises?.[i];
           if (!def || !ex.sets.length) return;
-          const existing = history[def.id] || [];
+          const histKey = historyKeyFor(def, ex);
+          const existing = history[histKey] || [];
           const filtered = existing.filter(h => h.date !== today);
-          const updated = [...filtered, {
-            date: today,
-            loadType: def.loadType,
-            sets: ex.sets,
-          }].slice(-HISTORY_CAP);
-          history = { ...history, [def.id]: updated };
+          const updated = [...filtered, historyEntryFor(def, ex, today, ex.sets)].slice(-HISTORY_CAP);
+          history = { ...history, [histKey]: updated };
         });
         return {
           ...prev,
@@ -275,7 +293,74 @@
           history,
         };
       });
-    }, [sessionKey, programDay, updateData]);
+    }, [sessionKey, programDay, updateData, viewDate]);
+
+    // Apply an in-session replacement to an exercise card. Scrubs any
+    // original-key history snapshot for the viewed date (those sets weren't
+    // for the original after all).
+    const handleReplace = useCallback((exIdx, replacement) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const def = programDay?.exercises?.[exIdx];
+        if (!def) return prev;
+        const newExercises = sess.exercises.map((ex, i) =>
+          i === exIdx ? { ...ex, replacement } : ex
+        );
+        const origExisting = prev.history[def.id] || [];
+        const origScrubbed = origExisting.filter(h => h.date !== viewDate);
+        let newHistory = prev.history;
+        if (origScrubbed.length !== origExisting.length) {
+          if (origScrubbed.length === 0) {
+            const { [def.id]: _, ...rest } = newHistory;
+            newHistory = rest;
+          } else {
+            newHistory = { ...newHistory, [def.id]: origScrubbed };
+          }
+        }
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, programDay, updateData, viewDate]);
+
+    // Undo a replacement. Clears the field on the session; scrubs the
+    // replacement-key history snapshot for the viewed date so it doesn't
+    // become an orphan after the user reverts. Logged sets in the session
+    // stay (user can edit / delete manually if they want).
+    const handleUndoReplace = useCallback((exIdx) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const oldRep = sess.exercises[exIdx]?.replacement;
+        const newExercises = sess.exercises.map((ex, i) => {
+          if (i !== exIdx) return ex;
+          const { replacement, ...rest } = ex;
+          return rest;
+        });
+        let newHistory = prev.history;
+        if (oldRep?.slug) {
+          const histKey = `replacement:${oldRep.slug}`;
+          const existing = prev.history[histKey] || [];
+          const filtered = existing.filter(h => h.date !== viewDate);
+          if (filtered.length !== existing.length) {
+            if (filtered.length === 0) {
+              const { [histKey]: _, ...rest } = newHistory;
+              newHistory = rest;
+            } else {
+              newHistory = { ...newHistory, [histKey]: filtered };
+            }
+          }
+        }
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, updateData, viewDate]);
 
     const handleRestSave = useCallback((rdata) => {
       updateData(prev => {
@@ -330,6 +415,7 @@
               onAddSession={handleAddSession}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
+              onReplace={handleReplace} onUndoReplace={handleUndoReplace}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
             />
           )}

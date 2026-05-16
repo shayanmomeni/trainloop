@@ -19,6 +19,7 @@
     onPrevDate, onNextDate, onGoToday, onAddSession,
     onSetSave, onWarmupSave, onRestSave,
     onSetDelete, onWarmupDelete,
+    onReplace, onUndoReplace,
     onOpenGarmin, dateLabel,
   }) {
     // Compute "is the viewed date today?" locally instead of trusting the prop.
@@ -61,16 +62,27 @@
           </div>
         ) : (
           <div className="col gap-3">
-            {programDay.exercises.map((ex, i) => (
-              <ExerciseCard key={ex.id} exercise={ex} idx={i}
-                sessionData={session?.exercises?.[i]}
-                history={histories[ex.id] || []}
-                phase={phase} viewDate={viewDate}
-                onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
-                onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
-                onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
-                onWarmupDelete={(wi) => onWarmupDelete?.(i, wi)} />
-            ))}
+            {programDay.exercises.map((ex, i) => {
+              // When a replacement is active, this card's "history" comes from
+              // a separate bucket (keyed by replacement.slug). Otherwise from
+              // the program exercise id.
+              const sessEx = session?.exercises?.[i];
+              const histKey = sessEx?.replacement
+                ? `replacement:${sessEx.replacement.slug}`
+                : ex.id;
+              return (
+                <ExerciseCard key={ex.id} exercise={ex} idx={i}
+                  sessionData={sessEx}
+                  history={histories[histKey] || []}
+                  phase={phase} viewDate={viewDate}
+                  onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
+                  onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
+                  onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
+                  onWarmupDelete={(wi) => onWarmupDelete?.(i, wi)}
+                  onReplace={(r) => onReplace?.(i, r)}
+                  onUndoReplace={() => onUndoReplace?.(i)} />
+              );
+            })}
             {session?.completed && (() => {
               const g = session.garmin;
               const parts = g ? [
