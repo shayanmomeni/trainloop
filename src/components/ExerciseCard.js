@@ -5,20 +5,21 @@
   const { useState } = React;
   const { Icon, WarmupRow, SetRow } = window.TL.components;
   const { suggestNext } = window.TL.logic;
-  const { formatWeight } = window.TL.utils;
+  const { formatWeight, isoDate } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, phase, locked, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
+  function ExerciseCard({ exercise, idx, sessionData, history, phase, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
     const [expanded, setExpanded] = useState(false);
     const [showReason, setShowReason] = useState(false);
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = exercise.sets;
-    const isDone = locked || (completed >= totalSets);
-    // When locked the sets array has been compacted on finish, so iterate it
-    // directly; otherwise iterate the program target (which keeps null slots
-    // open as editable rows).
-    const slotsToRender = locked ? (sessionData?.sets?.length || 0) : totalSets;
-    const suggestion = suggestNext(history, exercise, { phase });
-    const last = history && history.length ? history[history.length - 1] : null;
+    const isDone = completed >= totalSets;
+    // history now snapshots on every save (App.js handleSetSave), so today's
+    // entry can sit in `history` mid-session. The "last session" + suggestion
+    // logic want the PREVIOUS workout, so filter today out for both.
+    const today = isoDate();
+    const pastHistory = (history || []).filter(h => h.date !== today);
+    const suggestion = suggestNext(pastHistory, exercise, { phase });
+    const last = pastHistory.length ? pastHistory[pastHistory.length - 1] : null;
     const firstSavedWeight = sessionData?.sets?.find(s => s)?.weight;
     const firstSavedReps = sessionData?.sets?.find(s => s)?.reps;
     const seedWeight = firstSavedWeight ?? suggestion?.weight ?? 0;
@@ -81,25 +82,7 @@
               </div>
             )}
 
-            {exercise.warmup && warmups.some(Boolean) && locked && (
-              <>
-                <div className="section-eyebrow wu">
-                  <Icon name="flame" size={12} /> WARM-UPS
-                </div>
-                <div className="col gap-2">
-                  {warmups.map((w, i) => w
-                    ? <WarmupRow key={i} idx={i} percent={[0.5, 0.7, 0.85][i]} workingWeight={seedWeight} exercise={exercise}
-                        saved={w} onSave={() => {}} onDelete={null} locked />
-                    : null
-                  )}
-                </div>
-                <div className="section-eyebrow ws" style={{ marginTop: 4 }}>
-                  <Icon name="activity" size={12} /> WORKING SETS
-                </div>
-              </>
-            )}
-
-            {exercise.warmup && !locked && (
+            {exercise.warmup && (
               <>
                 <div className="section-eyebrow wu">
                   <Icon name="flame" size={12} /> WARM-UPS (do these before working sets)
@@ -119,11 +102,11 @@
             )}
 
             <div className="col gap-2">
-              {Array.from({ length: slotsToRender }).map((_, i) => (
+              {Array.from({ length: totalSets }).map((_, i) => (
                 <SetRow key={i} setIdx={i} set={sessionData?.sets?.[i]}
                   prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                   prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
-                  exercise={exercise} locked={locked}
+                  exercise={exercise}
                   onSave={(data) => onSetSave(i, data)}
                   onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}

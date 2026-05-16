@@ -78,24 +78,34 @@
       updateData(prev => {
         const sess = prev.sessions[sessionKey];
         if (!sess) return prev;
-        const newExercises = sess.exercises.map((ex, i) =>
-          i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? setData : s) } : ex
-        );
+        // Support out-of-bounds setIdx — once FINISH has compacted the array,
+        // editable "ghost" slots beyond the stored length need to be writable.
+        const newExercises = sess.exercises.map((ex, i) => {
+          if (i !== exIdx) return ex;
+          const newSets = [...(ex.sets || [])];
+          while (newSets.length <= setIdx) newSets.push(null);
+          newSets[setIdx] = setData;
+          return { ...ex, sets: newSets };
+        });
         const newSess = { ...sess, exercises: newExercises };
         let newHistory = prev.history;
 
-        const exId = programDay.exercises[exIdx].id;
-        const allFilled = newExercises[exIdx].sets.every(s => s);
-        if (allFilled) {
-          const existing = prev.history[exId] || [];
+        const def = programDay.exercises[exIdx];
+        const setsArr = newExercises[exIdx].sets;
+        const filledSets = setsArr.filter(Boolean);
+        // Snapshot history on every save (not just allFilled) so edits after
+        // FINISH keep stats fresh. Mid-session entries are filtered out for
+        // suggestion logic in ExerciseCard via a date check.
+        if (filledSets.length > 0) {
+          const existing = prev.history[def.id] || [];
           const today = isoDate();
           const filtered = existing.filter(h => h.date !== today);
           const updated = [...filtered, {
             date: today,
-            loadType: programDay.exercises[exIdx].loadType,
-            sets: newExercises[exIdx].sets,
+            loadType: def.loadType,
+            sets: filledSets,
           }].slice(-HISTORY_CAP);
-          newHistory = { ...prev.history, [exId]: updated };
+          newHistory = { ...prev.history, [def.id]: updated };
         }
 
         return {
@@ -127,15 +137,19 @@
         const newExercises = sess.exercises.map((ex, i) =>
           i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? null : s) } : ex
         );
-        const exId = programDay.exercises[exIdx].id;
+        const def = programDay.exercises[exIdx];
         const today = isoDate();
-        // A deleted set means today's exercise is no longer "complete" — drop today's
-        // entry from history so it doesn't lie about a finished session.
-        const existing = prev.history[exId] || [];
-        const newHistoryForEx = existing.filter(h => h.date !== today);
-        const newHistory = newHistoryForEx.length === existing.length
-          ? prev.history
-          : { ...prev.history, [exId]: newHistoryForEx };
+        const setsAfter = newExercises[exIdx].sets.filter(Boolean);
+        const existing = prev.history[def.id] || [];
+        const withoutToday = existing.filter(h => h.date !== today);
+        // Rewrite today's snapshot with the surviving sets; if nothing left, drop it.
+        const newHistory = setsAfter.length > 0
+          ? { ...prev.history, [def.id]: [...withoutToday, {
+              date: today, loadType: def.loadType, sets: setsAfter,
+            }].slice(-HISTORY_CAP) }
+          : (withoutToday.length === existing.length
+              ? prev.history
+              : { ...prev.history, [def.id]: withoutToday });
         return {
           ...prev,
           sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
@@ -158,9 +172,11 @@
       });
     }, [sessionKey, updateData]);
 
-    // Replaces handleGarminSave. Locks the session: compacts the sets arrays
-    // (drops null slots), stamps completed: true, optionally writes garmin.
-    // Idempotent — re-locking a locked session just updates fields.
+    // FINISH = done. Drops null set slots, flags completed: true (which
+    // toggles the "Workout logged" pill on the Train tab), writes garmin
+    // payload (or null on Skip), and snapshots history for any exercise that
+    // has at least one logged set — even partial sessions land in stats.
+    // Editing afterwards is fully allowed; this isn't a lock.
     const handleFinish = useCallback((gdata) => {
       updateData(prev => {
         const sess = prev.sessions[sessionKey];
@@ -169,6 +185,20 @@
           ...ex,
           sets: (ex.sets || []).filter(Boolean),
         }));
+        const today = isoDate();
+        let history = prev.history || {};
+        compactedExercises.forEach((ex, i) => {
+          const def = programDay?.exercises?.[i];
+          if (!def || !ex.sets.length) return;
+          const existing = history[def.id] || [];
+          const filtered = existing.filter(h => h.date !== today);
+          const updated = [...filtered, {
+            date: today,
+            loadType: def.loadType,
+            sets: ex.sets,
+          }].slice(-HISTORY_CAP);
+          history = { ...history, [def.id]: updated };
+        });
         return {
           ...prev,
           sessions: { ...prev.sessions, [sessionKey]: {
@@ -178,28 +208,7 @@
             completed: true,
             completedAt: sess.completedAt || Date.now(),
           } },
-        };
-      });
-    }, [sessionKey, updateData]);
-
-    const handleUnlock = useCallback(() => {
-      updateData(prev => {
-        const sess = prev.sessions[sessionKey];
-        if (!sess) return prev;
-        // Re-pad each exercise's sets array back to the program target length
-        // (with trailing nulls) so the form has the right number of editable slots.
-        const repaddedExercises = (sess.exercises || []).map((ex, i) => {
-          const target = programDay?.exercises?.[i]?.sets || ex.sets.length;
-          const padding = Math.max(0, target - ex.sets.length);
-          return { ...ex, sets: [...ex.sets, ...Array(padding).fill(null)] };
-        });
-        return {
-          ...prev,
-          sessions: { ...prev.sessions, [sessionKey]: {
-            ...sess,
-            exercises: repaddedExercises,
-            completed: false,
-          } },
+          history,
         };
       });
     }, [sessionKey, programDay, updateData]);
@@ -252,8 +261,6 @@
               day={day} onDayChange={setDay} programDay={programDay}
               session={session} restLog={restLog} histories={histories}
               phase={getActiveBlock(data)?.phase || BUILTIN_BLOCK.phase}
-              locked={!!session?.completed}
-              onUnlock={handleUnlock}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}

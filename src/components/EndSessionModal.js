@@ -89,9 +89,9 @@
           </div>
 
           <button onClick={save} className="btn btn-primary" style={{ width: '100%', marginTop: 18, padding: '14px' }}>
-            SAVE &amp; LOCK WORKOUT
+            FINISH WORKOUT
           </button>
-          <button onClick={skip} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>Lock without Garmin data</button>
+          <button onClick={skip} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>Finish without Garmin data</button>
         </div>
       </div>
     );
