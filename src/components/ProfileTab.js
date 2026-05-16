@@ -153,6 +153,35 @@
     );
   }
 
+  // -- collapsible section wrapper -------------------------------------------
+  // Each Profile section sits inside one of these; the inner section components
+  // return content only (no outer card), so this wrapper provides the unified
+  // header + chevron + collapsed/expanded body.
+
+  function CollapsibleSection({ title, summary, expanded, onToggle, children }) {
+    return (
+      <div className="card">
+        <button
+          onClick={onToggle}
+          style={{ width: '100%', padding: '14px', background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
+        >
+          <div className="row between" style={{ alignItems: 'center' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>{title}</div>
+              {summary && <div className="truncate" style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{summary}</div>}
+            </div>
+            <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
+          </div>
+        </button>
+        {expanded && (
+          <div style={{ padding: '14px', borderTop: '1px solid var(--border-soft)' }}>
+            {children}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // -- daily check-in ---------------------------------------------------------
 
   function DailyCheckIn({ data, onUpdate }) {
@@ -197,11 +226,8 @@
     }, [data.dailyMetrics]);
 
     return (
-      <div className="card card-pad col gap-3">
-        <div className="row between">
-          <div className="row gap-2"><Icon name="heart" size={16} color="var(--red-text)" /><span style={{ fontWeight: 800, color: 'var(--text)' }}>Daily check-in</span></div>
-          <span className="hdr-eyebrow">{today}</span>
-        </div>
+      <div className="col gap-3">
+        <div className="hdr-eyebrow">{today}</div>
         <div className="grid-2">
           <div>
             <div className="label">Active kcal</div>
@@ -457,9 +483,8 @@
     };
 
     return (
-      <div className="card card-pad col gap-3">
-        <div className="row between">
-          <span style={{ fontWeight: 800, color: 'var(--text)' }}>Training blocks</span>
+      <div className="col gap-3">
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW BLOCK</button>
         </div>
         {blocks.length === 0 ? (
@@ -495,8 +520,7 @@
     }, [data.restDays]);
     if (!recent.length) return null;
     return (
-      <div className="card card-pad col gap-2">
-        <div className="row gap-2"><Icon name="coffee" size={16} /><span style={{ fontWeight: 800, color: 'var(--text)' }}>Recent rest days</span></div>
+      <div className="col gap-2">
         {recent.map((r, i) => (
           <div key={i} className="row between mono" style={{ fontSize: 11, paddingTop: i === 0 ? 0 : 6, borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }}>
             <span style={{ color: 'var(--mute)' }}>{r.date}</span>
@@ -542,8 +566,7 @@
     };
 
     return (
-      <div className="card card-pad col gap-3">
-        <div style={{ fontWeight: 800, color: 'var(--text)' }}>Data controls</div>
+      <div className="col gap-3">
         <button onClick={doExport} className="btn btn-dark" style={{ padding: '12px' }}>EXPORT ALL DATA (JSON)</button>
         <button onClick={() => setImporting(true)} className="btn btn-dark" style={{ padding: '12px' }}>IMPORT DATA (JSON)</button>
         {clearStep === 0 ? (
@@ -581,6 +604,8 @@
 
   function ProfileTab({ data, onUpdate }) {
     const [editingProfile, setEditingProfile] = useState(false);
+    const [sections, setSections] = useState({ daily: false, blocks: false, rest: false, dataCtl: false });
+    const toggleSection = (k) => setSections(s => ({ ...s, [k]: !s[k] }));
 
     const activeBlock = useMemo(() => getActiveBlock(data), [data.blocks]);
     const latest = useMemo(() => latestMeasurement(data), [data.measurements]);
@@ -605,14 +630,47 @@
     };
     const exportFromBanner = () => downloadJSON({ ...data, exportedAt: new Date().toISOString() }, `trainloop-${isoDate()}.json`);
 
+    // -- 1-line summaries for each collapsed section --------------------------
+    const today = isoDate();
+    const dailySummary = useMemo(() => {
+      const all = Object.values(data.dailyMetrics || {}).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (all.length === 0) return 'Not logged yet';
+      if (all[0].date === today) return 'Logged today';
+      return `Last logged ${all[0].date}`;
+    }, [data.dailyMetrics, today]);
+
+    const blocksSummary = useMemo(() => {
+      const allBlocks = listBlocks(data);
+      if (allBlocks.length === 0) return 'No phases yet';
+      return `${allBlocks.length} phase${allBlocks.length === 1 ? '' : 's'}${activeBlock ? ` · ${activeBlock.name} active` : ''}`;
+    }, [data.blocks, activeBlock]);
+
+    const restSorted = useMemo(() => Object.values(data.restDays || {}).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [data.restDays]);
+    const restCount = restSorted.length;
+    const restSummary = restCount === 0 ? 'No rest days logged' : `${restCount} logged · last ${restSorted[0].date}`;
+
     return (
-      <div className="col gap-4">
+      <div className="col gap-3">
         <IdentityCard profile={data.profile || {}} activeBlock={activeBlock} latest={latest} onEditProfile={() => setEditingProfile(true)} />
         <HistoryCapBanner entry={overCap} onDismiss={dismissCap} onExport={exportFromBanner} />
-        <DailyCheckIn data={data} onUpdate={onUpdate} />
-        <BlocksSection data={data} onUpdate={onUpdate} />
-        <RestDaysSection data={data} />
-        <DataControlsSection data={data} onUpdate={onUpdate} />
+
+        <CollapsibleSection title="Daily check-in" summary={dailySummary} expanded={sections.daily} onToggle={() => toggleSection('daily')}>
+          <DailyCheckIn data={data} onUpdate={onUpdate} />
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Training blocks" summary={blocksSummary} expanded={sections.blocks} onToggle={() => toggleSection('blocks')}>
+          <BlocksSection data={data} onUpdate={onUpdate} />
+        </CollapsibleSection>
+
+        {restCount > 0 && (
+          <CollapsibleSection title="Recent rest days" summary={restSummary} expanded={sections.rest} onToggle={() => toggleSection('rest')}>
+            <RestDaysSection data={data} />
+          </CollapsibleSection>
+        )}
+
+        <CollapsibleSection title="Data controls" summary="Export · Import · Clear" expanded={sections.dataCtl} onToggle={() => toggleSection('dataCtl')}>
+          <DataControlsSection data={data} onUpdate={onUpdate} />
+        </CollapsibleSection>
 
         <ProfileEditModal open={editingProfile} onClose={() => setEditingProfile(false)} profile={data.profile || {}} onSave={saveProfile} />
       </div>
