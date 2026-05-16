@@ -1,0 +1,81 @@
+// Trainloop program data — Shayan v3 Final
+// To change the program: edit this file only.
+// loadType: 'stack' | 'plate' | 'dumbbell' | 'bodyweight'
+;(() => {
+  window.TL = window.TL || {};
+
+  window.TL.PROGRAM = {
+    saturday: {
+      code: 'SAT', label: 'PUSH', title: 'Chest Day',
+      exercises: [
+        { id: 'sat-1', code: '3042', name: 'Dual Incline Chest Press', sets: 4, repsMin: 6, repsMax: 10, rest: '2-3 min', loadType: 'stack', warmup: true, note: 'Top priority — upper chest. WARM UP FULLY.' },
+        { id: 'sat-2', code: '3041', name: 'Dual Chest Press', sets: 3, repsMin: 8, repsMax: 12, rest: '2 min', loadType: 'stack', warmup: false, note: 'Mid chest. 1 light feeler then work.' },
+        { id: 'sat-3', code: '3014', name: 'Chest Crossover', sets: 2, repsMin: 12, repsMax: 15, rest: '60-90s', loadType: 'stack', warmup: false, note: 'Stretch focus. Slow eccentric.' },
+        { id: 'sat-4', code: '3050', name: 'Shoulder Lateral Raise', sets: 4, repsMin: 12, repsMax: 15, rest: '60-90s', loadType: 'stack', warmup: false, note: 'Pause 1 sec at top.' },
+        { id: 'sat-5', code: 'CBL', name: 'Cable Lateral (1-arm)', sets: 2, repsMin: 15, repsMax: 20, rest: '60s', loadType: 'stack', warmup: false, note: 'Drop set on last set.' },
+        { id: 'sat-6', code: '4335', name: 'Triceps Dip Dual', sets: 2, repsMin: 10, repsMax: 12, rest: '60-90s', loadType: 'plate', warmup: false, note: 'Direct triceps.' },
+        { id: 'sat-7', code: '3008', name: 'Abdominal Crunch', sets: 3, repsMin: 12, repsMax: 15, rest: '60s', loadType: 'stack', warmup: false, note: 'Progressive overload.' },
+        { id: 'sat-8', code: 'DB', name: 'Wrist Curl', sets: 3, repsMin: 15, repsMax: 20, rest: '45s', loadType: 'dumbbell', warmup: false, note: 'Flexors. Full ROM.' },
+      ]
+    },
+    sunday: {
+      code: 'SUN', label: 'PULL', title: 'Lat Width + Rear Delts',
+      exercises: [
+        { id: 'sun-1', code: '3044', name: 'Dual Lat Pulldown', sets: 4, repsMin: 8, repsMax: 12, rest: '2-3 min', loadType: 'stack', warmup: true, note: 'Width priority. Neutral wide grip.' },
+        { id: 'sun-2', code: '4340', name: 'High Row Dual', sets: 3, repsMin: 6, repsMax: 10, rest: '2 min', loadType: 'plate', warmup: false, note: 'Chest-supported = back safe.' },
+        { id: 'sun-3', code: '3012', name: 'Pull Over Machine', sets: 3, repsMin: 10, repsMax: 12, rest: '90s', loadType: 'stack', warmup: false, note: 'Long stretch. Lats only.' },
+        { id: 'sun-4', code: '3025', name: 'Butterfly Reverse', sets: 4, repsMin: 12, repsMax: 15, rest: '60-90s', loadType: 'stack', warmup: false, note: 'Rear delts. Squeeze 1 sec.' },
+        { id: 'sun-5', code: '4366', name: 'Biceps Overhead', sets: 3, repsMin: 10, repsMax: 12, rest: '60-90s', loadType: 'plate', warmup: false, note: 'Long head emphasis.' },
+        { id: 'sun-6', code: 'BW', name: 'Hanging Leg Raise', sets: 3, repsMin: 8, repsMax: 20, rest: '60s', loadType: 'bodyweight', warmup: false, note: 'AMRAP. Lower abs.' },
+        { id: 'sun-7', code: 'DB', name: 'Reverse Wrist Curl', sets: 3, repsMin: 15, repsMax: 20, rest: '45s', loadType: 'dumbbell', warmup: false, note: 'Extensors. Light.' },
+      ]
+    },
+    monday: {
+      code: 'MON', label: 'LEGS A', title: 'Quad Day',
+      exercises: [
+        { id: 'mon-1', code: '4159', name: 'Hackenschmidt', sets: 4, repsMin: 6, repsMax: 10, rest: '2-3 min', loadType: 'plate', warmup: true, note: 'Main quad lift. Deep range.' },
+        { id: 'mon-2', code: '3001', name: 'Leg Extension', sets: 3, repsMin: 12, repsMax: 15, rest: '90s', loadType: 'stack', warmup: false, note: '1-sec squeeze at top.' },
+        { id: 'mon-3', code: '3003', name: 'Seated Leg Curl', sets: 4, repsMin: 10, repsMax: 12, rest: '90s', loadType: 'stack', warmup: false, note: 'Slow 3-sec eccentric.' },
+        { id: 'mon-4', code: '3018', name: 'Standing Calf Raise', sets: 4, repsMin: 8, repsMax: 12, rest: '60s', loadType: 'stack', warmup: false, note: 'Full stretch. 1-sec pause.' },
+        { id: 'mon-5', code: 'BW', name: 'Dead Bug', sets: 3, repsMin: 8, repsMax: 8, rest: '45s', loadType: 'bodyweight', warmup: false, note: '8/side. Low back FLAT.' },
+        { id: 'mon-6', code: 'BW', name: 'Hollow Body Hold', sets: 3, repsMin: 30, repsMax: 45, rest: '45s', loadType: 'bodyweight', warmup: false, note: 'Seconds. Low back flat.' },
+      ]
+    },
+    wednesday: {
+      code: 'WED', label: 'UPPER', title: 'Shoulders + Arms Specialty',
+      exercises: [
+        { id: 'wed-1', code: '3042', name: 'Dual Incline Chest Press', sets: 3, repsMin: 8, repsMax: 12, rest: '2-3 min', loadType: 'stack', warmup: true, note: 'Upper chest hit #2.' },
+        { id: 'wed-2', code: '3041', name: 'Dual Chest Press', sets: 3, repsMin: 10, repsMax: 12, rest: '2 min', loadType: 'stack', warmup: false, note: 'Mid chest hit #2.' },
+        { id: 'wed-3', code: 'DB', name: 'Dumbbell Lateral Raise', sets: 3, repsMin: 12, repsMax: 15, rest: '60-90s', loadType: 'dumbbell', warmup: false, note: 'Slight forward lean.' },
+        { id: 'wed-4', code: 'CBL', name: 'Cable Lateral (drop set)', sets: 1, repsMin: 15, repsMax: 20, rest: '0s', loadType: 'stack', warmup: false, note: '1 set + drop to 60%.' },
+        { id: 'wed-5', code: 'CBL', name: 'Cable Face Pull', sets: 3, repsMin: 12, repsMax: 15, rest: '60s', loadType: 'stack', warmup: false, note: 'Rope, high. Rear delts.' },
+        { id: 'wed-6', code: '4355', name: 'Biceps Curl Dual', sets: 3, repsMin: 10, repsMax: 12, rest: '60-90s', loadType: 'plate', warmup: false, note: 'Strict reps.' },
+        { id: 'wed-7', code: 'DB', name: 'Hammer Curl', sets: 2, repsMin: 10, repsMax: 12, rest: '60s', loadType: 'dumbbell', warmup: false, note: 'Brachialis = arm thickness.' },
+        { id: 'wed-8', code: '3011', name: 'Triceps Extension', sets: 3, repsMin: 10, repsMax: 12, rest: '60-90s', loadType: 'stack', warmup: false, note: 'Full ROM.' },
+        { id: 'wed-9', code: 'BW', name: 'Hanging Leg Raise', sets: 2, repsMin: 8, repsMax: 20, rest: '60s', loadType: 'bodyweight', warmup: false, note: 'AMRAP.' },
+      ]
+    },
+    thursday: {
+      code: 'THU', label: 'LEGS B', title: 'Glutes + Hams',
+      exercises: [
+        { id: 'thu-1', code: '4023', name: '45° Linear Leg Press', sets: 4, repsMin: 10, repsMax: 12, rest: '2-3 min', loadType: 'plate', warmup: true, note: 'Feet close, deep. Glute emphasis.' },
+        { id: 'thu-2', code: '4352', name: 'Booty Booster', sets: 4, repsMin: 10, repsMax: 12, rest: '90s', loadType: 'plate', warmup: false, note: 'Squeeze top hard.' },
+        { id: 'thu-3', code: '3028', name: 'Abduction Machine', sets: 3, repsMin: 12, repsMax: 15, rest: '60-90s', loadType: 'stack', warmup: false, note: 'LEAN FORWARD 30°.' },
+        { id: 'thu-4', code: '3002', name: 'Lying Leg Curl', sets: 3, repsMin: 10, repsMax: 12, rest: '90s', loadType: 'stack', warmup: false, note: 'Hamstring hit #2.' },
+        { id: 'thu-5', code: '3027', name: 'Seated Calf Press', sets: 3, repsMin: 12, repsMax: 15, rest: '60s', loadType: 'stack', warmup: false, note: 'Slow 3-sec stretch.' },
+        { id: 'thu-6', code: 'BW', name: 'Hanging Leg Raise', sets: 3, repsMin: 8, repsMax: 20, rest: '60s', loadType: 'bodyweight', warmup: false, note: 'AMRAP.' },
+      ]
+    },
+    tuesday: { code: 'TUE', label: 'REST', title: 'Rest Day', isRest: true, exercises: [] },
+    friday:  { code: 'FRI', label: 'REST', title: 'Rest Day', isRest: true, exercises: [] },
+  };
+
+  window.TL.DAY_ORDER = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+
+  window.TL.EFFORT_LEVELS = [
+    { id: 'easy',   label: 'EASY',  sub: '3+ in tank',  cls: 'easy' },
+    { id: 'good',   label: 'GOOD',  sub: '1-2 in tank', cls: 'good' },
+    { id: 'limit',  label: 'LIMIT', sub: '0 in tank',   cls: 'limit' },
+    { id: 'failed', label: 'FAIL',  sub: 'broke form',  cls: 'fail' },
+  ];
+})();

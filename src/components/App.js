@@ -1,0 +1,208 @@
+// Root component: auth gate, tab router, data hooks, fixed bottom UI.
+// The actual ReactDOM render call lives at the bottom of this file.
+;(() => {
+  window.TL = window.TL || {};
+  window.TL.components = window.TL.components || {};
+  const { useState, useEffect, useCallback } = React;
+  const {
+    Icon, PasswordGate, TrainTab, StatsTab, ExportTab,
+    SessionBottomBar, EffortInfoModal, GarminModal,
+  } = window.TL.components;
+  const { PROGRAM } = window.TL;
+  const { isoDate, getCurrentDay } = window.TL.utils;
+  const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
+
+  function App() {
+    const [authed, setAuthed] = useState(() => {
+      try { return localStorage.getItem(AUTH_KEY) === 'ok'; } catch { return false; }
+    });
+    const [tab, setTab] = useState('train');
+    const [day, setDay] = useState(getCurrentDay());
+    const [data, setData] = useState(null);
+    const [showInfo, setShowInfo] = useState(false);
+    const [showGarmin, setShowGarmin] = useState(false);
+
+    useEffect(() => {
+      if (!authed) return;
+      let cancelled = false;
+      (async () => {
+        const loaded = await loadAll();
+        if (!cancelled) setData(loaded);
+      })();
+      return () => { cancelled = true; };
+    }, [authed]);
+
+    const programDay = PROGRAM[day];
+    const sessionKey = `${isoDate()}:${day}`;
+    const restKey = `${isoDate()}:${day}`;
+
+    useEffect(() => {
+      if (!data || !programDay || programDay.isRest) return;
+      if (!data.sessions[sessionKey]) {
+        const fresh = {
+          date: isoDate(),
+          day,
+          startTime: Date.now(),
+          exercises: programDay.exercises.map(ex => ({
+            id: ex.id,
+            loadType: ex.loadType,
+            warmups: [null, null, null],
+            sets: Array(ex.sets).fill(null),
+          })),
+          garmin: null,
+        };
+        const next = { ...data, sessions: { ...data.sessions, [sessionKey]: fresh } };
+        setData(next);
+        saveAll(next);
+      }
+    }, [data, day, sessionKey, programDay]);
+
+    const session = data?.sessions?.[sessionKey];
+    const restLog = data?.restDays?.[restKey];
+
+    const updateData = useCallback((updater) => {
+      setData(prev => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        saveAll(next);
+        return next;
+      });
+    }, []);
+
+    const handleSetSave = useCallback((exIdx, setIdx, setData) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const newExercises = sess.exercises.map((ex, i) =>
+          i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? setData : s) } : ex
+        );
+        const newSess = { ...sess, exercises: newExercises };
+        let newHistory = prev.history;
+
+        const exId = programDay.exercises[exIdx].id;
+        const allFilled = newExercises[exIdx].sets.every(s => s);
+        if (allFilled) {
+          const existing = prev.history[exId] || [];
+          const today = isoDate();
+          const filtered = existing.filter(h => h.date !== today);
+          const updated = [...filtered, {
+            date: today,
+            loadType: programDay.exercises[exIdx].loadType,
+            sets: newExercises[exIdx].sets,
+          }].slice(-HISTORY_CAP);
+          newHistory = { ...prev.history, [exId]: updated };
+        }
+
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: newSess },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, programDay, updateData]);
+
+    const handleWarmupSave = useCallback((exIdx, warmupIdx, wdata) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        const newExercises = sess.exercises.map((ex, i) =>
+          i === exIdx ? { ...ex, warmups: ex.warmups.map((w, wi) => wi === warmupIdx ? wdata : w) } : ex
+        );
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
+        };
+      });
+    }, [sessionKey, updateData]);
+
+    const handleGarminSave = useCallback((gdata) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess) return prev;
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, garmin: gdata } },
+        };
+      });
+    }, [sessionKey, updateData]);
+
+    const handleRestSave = useCallback((rdata) => {
+      updateData(prev => ({
+        ...prev,
+        restDays: { ...prev.restDays, [restKey]: { date: isoDate(), day, ...rdata } },
+      }));
+    }, [restKey, day, updateData]);
+
+    const handleLogout = () => {
+      try { localStorage.removeItem(AUTH_KEY); } catch {}
+      setAuthed(false);
+    };
+
+    if (!authed) return <PasswordGate onUnlock={() => setAuthed(true)} />;
+    if (!data) return <div className="gate"><div style={{ color: 'var(--mute)' }}>Loading...</div></div>;
+
+    const dateLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const histories = data.history || {};
+
+    return (
+      <div className="app">
+        <div className="container">
+          <div className="row between" style={{ marginBottom: 14, alignItems: 'flex-start' }}>
+            <div>
+              <div className="hdr-eyebrow">SHAYAN · BEACH BODY CUT v3</div>
+              {tab === 'train' ? (
+                <div className="row" style={{ alignItems: 'baseline', marginTop: 2 }}>
+                  <h1 className="hdr-title">{programDay.label}</h1>
+                  {!programDay.isRest && <span className="hdr-sub">{programDay.title}</span>}
+                </div>
+              ) : (
+                <h1 className="hdr-title">{tab.toUpperCase()}</h1>
+              )}
+            </div>
+            <div className="row gap-2">
+              {tab === 'train' && (
+                <button onClick={() => setShowInfo(true)} className="btn-icon"><Icon name="info" size={18} /></button>
+              )}
+              <button onClick={handleLogout} className="btn-icon" title="Lock"><Icon name="logout" size={16} /></button>
+            </div>
+          </div>
+
+          {tab === 'train' && (
+            <TrainTab
+              day={day} onDayChange={setDay} programDay={programDay}
+              session={session} restLog={restLog} histories={histories}
+              onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
+              onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
+            />
+          )}
+          {tab === 'stats' && <StatsTab data={data} />}
+          {tab === 'export' && <ExportTab data={data} />}
+        </div>
+
+        {tab === 'train' && session && !programDay.isRest && (
+          <SessionBottomBar session={session} programDay={programDay} onMarkComplete={() => setShowGarmin(true)} />
+        )}
+
+        <div className="tabbar">
+          <div className="tabbar-inner">
+            {[
+              { id: 'train', label: 'Train', icon: 'activity' },
+              { id: 'stats', label: 'Stats', icon: 'barChart' },
+              { id: 'export', label: 'Export', icon: 'download' },
+            ].map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? 'tab-btn active' : 'tab-btn'}>
+                <Icon name={t.icon} size={20} />
+                <span className="lbl">{t.label.toUpperCase()}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <EffortInfoModal open={showInfo} onClose={() => setShowInfo(false)} />
+        <GarminModal open={showGarmin} onClose={() => setShowGarmin(false)} garminData={session?.garmin} onSave={handleGarminSave} />
+      </div>
+    );
+  }
+
+  window.TL.components.App = App;
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+})();

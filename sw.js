@@ -1,12 +1,32 @@
-// Trainloop Service Worker — v1
-// Strategy: network-first for index.html (so updates land), cache-first for assets/icons.
+// Trainloop Service Worker — v2 (post-refactor).
+// Strategy: network-first for index.html (so updates land), cache-first for assets.
+// Bump VERSION whenever shipping a file move/rename so old caches are evicted.
 
-const VERSION = 'trainloop-v1';
+const VERSION = 'trainloop-v2';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon.svg',
+  './src/styles.css',
+  './src/data/programs.js',
+  './src/lib/utils.js',
+  './src/lib/storage.js',
+  './src/lib/logic.js',
+  './src/components/Icon.js',
+  './src/components/Primitives.js',
+  './src/components/WorkingSet.js',
+  './src/components/ExerciseCard.js',
+  './src/components/RestDayScreen.js',
+  './src/components/GarminModal.js',
+  './src/components/EffortInfoModal.js',
+  './src/components/SessionBottomBar.js',
+  './src/components/DayPicker.js',
+  './src/components/PasswordGate.js',
+  './src/components/TrainTab.js',
+  './src/components/StatsTab.js',
+  './src/components/ExportTab.js',
+  './src/components/App.js',
 ];
 
 self.addEventListener('install', (event) => {

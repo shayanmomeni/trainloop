@@ -1,0 +1,52 @@
+// Train tab body: day picker + calendar row + day content (rest screen or
+// exercise cards + garmin pill). The page header lives in App.js so it can
+// adapt to whichever tab is active.
+;(() => {
+  window.TL = window.TL || {};
+  window.TL.components = window.TL.components || {};
+  const { Icon, DayPicker, ExerciseCard, RestDayScreen } = window.TL.components;
+
+  function TrainTab({
+    day, onDayChange, programDay,
+    session, restLog, histories,
+    onSetSave, onWarmupSave, onRestSave,
+    onOpenGarmin, dateLabel,
+  }) {
+    return (
+      <>
+        <DayPicker day={day} onChange={onDayChange} />
+        <div className="calendar-row">
+          <Icon name="calendar" size={12} />
+          <span>{dateLabel}</span>
+        </div>
+
+        {programDay.isRest ? (
+          <RestDayScreen restLog={restLog} onSaveRest={onRestSave} />
+        ) : (
+          <div className="col gap-3">
+            {programDay.exercises.map((ex, i) => (
+              <ExerciseCard key={ex.id} exercise={ex} idx={i}
+                sessionData={session?.exercises?.[i]}
+                history={histories[ex.id] || []}
+                onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
+                onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)} />
+            ))}
+            {session?.garmin && (
+              <div className="garmin-pill">
+                <div className="row gap-2" style={{ color: 'var(--red-text)', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
+                  <Icon name="heart" size={14} /> Garmin logged
+                </div>
+                <div className="mono" style={{ fontSize: 12, color: 'var(--dim)' }}>
+                  {session.garmin.duration}min · avg HR {session.garmin.avgHr} · max {session.garmin.maxHr} · {session.garmin.calories} kcal · recovery {session.garmin.recoveryHr}hr
+                </div>
+                <button onClick={onOpenGarmin} className="small-link" style={{ marginTop: 4 }}>edit</button>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  window.TL.components.TrainTab = TrainTab;
+})();
