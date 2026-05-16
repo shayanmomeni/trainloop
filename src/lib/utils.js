@@ -9,10 +9,23 @@
     return `${y}-${m}-${day}`;
   };
 
-  const getCurrentDay = () => {
-    const map = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    return map[new Date().getDay()];
-  };
+  const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const getCurrentDay = () => DOW[new Date().getDay()];
+  const dayOfWeek = (d) => DOW[d.getDay()];
+
+  // Parse "YYYY-MM-DD" as LOCAL midnight (not UTC, which would shift the
+  // weekday for users east/west of GMT).
+  function parseISODate(s) {
+    const [y, m, d] = String(s).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  // Shift an ISO date string by `days` (signed). Returns ISO string.
+  function shiftISO(s, days) {
+    const d = parseISODate(s);
+    d.setDate(d.getDate() + days);
+    return isoDate(d);
+  }
 
   function formatWeight(set, loadType) {
     if (!set || set.weight == null) return '—';
@@ -23,5 +36,5 @@
     return `${w}kg`;
   }
 
-  window.TL.utils = { isoDate, getCurrentDay, formatWeight };
+  window.TL.utils = { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, formatWeight };
 })();

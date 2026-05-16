@@ -7,17 +7,18 @@
   const { suggestNext } = window.TL.logic;
   const { formatWeight, isoDate } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, phase, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
+  function ExerciseCard({ exercise, idx, sessionData, history, phase, viewDate, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
     const [expanded, setExpanded] = useState(false);
     const [showReason, setShowReason] = useState(false);
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = exercise.sets;
     const isDone = completed >= totalSets;
-    // history now snapshots on every save (App.js handleSetSave), so today's
-    // entry can sit in `history` mid-session. The "last session" + suggestion
-    // logic want the PREVIOUS workout, so filter today out for both.
-    const today = isoDate();
-    const pastHistory = (history || []).filter(h => h.date !== today);
+    // history snapshots write on every save (App.js handleSetSave), so the
+    // currently-viewed date's entry can sit in `history` mid-session. The
+    // "last session" + suggestion logic want the PREVIOUS workout, so filter
+    // the viewed date out for both.
+    const cursorDate = viewDate || isoDate();
+    const pastHistory = (history || []).filter(h => h.date !== cursorDate);
     const suggestion = suggestNext(pastHistory, exercise, { phase });
     const last = pastHistory.length ? pastHistory[pastHistory.length - 1] : null;
     const firstSavedWeight = sessionData?.sets?.find(s => s)?.weight;

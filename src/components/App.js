@@ -9,7 +9,7 @@
     SessionBottomBar, EffortInfoModal, EndSessionModal,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
-  const { isoDate, getCurrentDay } = window.TL.utils;
+  const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
   const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK } = window.TL.blocks;
 
@@ -19,6 +19,11 @@
     });
     const [tab, setTab] = useState('train');
     const [day, setDay] = useState(getCurrentDay());
+    // viewDate decouples WHICH DATE the Train tab is showing from "today".
+    // Day picker still picks the workout template; date stepper picks the date.
+    // Auto-create only happens on today's date; past/future dates need an
+    // explicit "+ Add workout" action.
+    const [viewDate, setViewDate] = useState(isoDate());
     const [data, setData] = useState(null);
     const [showInfo, setShowInfo] = useState(false);
     const [showGarmin, setShowGarmin] = useState(false);
@@ -37,15 +42,21 @@
     }, [authed]);
 
     const programDay = PROGRAM[day];
-    const sessionKey = `${isoDate()}:${day}`;
-    const restKey = `${isoDate()}:${day}`;
+    const today = isoDate();
+    const isToday = viewDate === today;
+    const sessionKey = `${viewDate}:${day}`;
+    const restKey = `${viewDate}:${day}`;
 
     useEffect(() => {
+      // Auto-create only for today. Past/future dates need an explicit add
+      // action so the user doesn't litter storage with phantom empty sessions
+      // while just browsing.
+      if (!isToday) return;
       if (!data || !programDay || programDay.isRest) return;
       if (!data.sessions[sessionKey]) {
         const activeBlock = getActiveBlock(data) || BUILTIN_BLOCK;
         const fresh = {
-          date: isoDate(),
+          date: viewDate,
           day,
           blockId: activeBlock.id,
           startTime: Date.now(),
@@ -61,7 +72,25 @@
         setData(next);
         saveAll(next);
       }
-    }, [data, day, sessionKey, programDay]);
+    }, [data, day, sessionKey, programDay, isToday, viewDate]);
+
+    // Date stepper: changing date auto-snaps the day picker to match that
+    // date's day-of-week (user can still override afterwards).
+    const goPrevDate = useCallback(() => {
+      const next = shiftISO(viewDate, -1);
+      setViewDate(next);
+      setDay(dayOfWeek(parseISODate(next)));
+    }, [viewDate]);
+    const goNextDate = useCallback(() => {
+      const next = shiftISO(viewDate, +1);
+      setViewDate(next);
+      setDay(dayOfWeek(parseISODate(next)));
+    }, [viewDate]);
+    const goToday = useCallback(() => {
+      const t = isoDate();
+      setViewDate(t);
+      setDay(getCurrentDay());
+    }, []);
 
     const session = data?.sessions?.[sessionKey];
     const restLog = data?.restDays?.[restKey];
@@ -73,6 +102,29 @@
         return next;
       });
     }, []);
+
+    // Manual session creation for past/future dates ("+ ADD WORKOUT" button).
+    const handleAddSession = useCallback(() => {
+      updateData(prev => {
+        if (prev.sessions[sessionKey]) return prev;
+        if (!programDay || programDay.isRest) return prev;
+        const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
+        const fresh = {
+          date: viewDate,
+          day,
+          blockId: activeBlock.id,
+          startTime: Date.now(),
+          exercises: programDay.exercises.map(ex => ({
+            id: ex.id,
+            loadType: ex.loadType,
+            warmups: [null, null, null],
+            sets: Array(ex.sets).fill(null),
+          })),
+          garmin: null,
+        };
+        return { ...prev, sessions: { ...prev.sessions, [sessionKey]: fresh } };
+      });
+    }, [sessionKey, viewDate, day, programDay, updateData]);
 
     const handleSetSave = useCallback((exIdx, setIdx, setData) => {
       updateData(prev => {
@@ -98,7 +150,7 @@
         // suggestion logic in ExerciseCard via a date check.
         if (filledSets.length > 0) {
           const existing = prev.history[def.id] || [];
-          const today = isoDate();
+          const today = viewDate;
           const filtered = existing.filter(h => h.date !== today);
           const updated = [...filtered, {
             date: today,
@@ -138,7 +190,7 @@
           i === exIdx ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? null : s) } : ex
         );
         const def = programDay.exercises[exIdx];
-        const today = isoDate();
+        const today = viewDate;
         const setsAfter = newExercises[exIdx].sets.filter(Boolean);
         const existing = prev.history[def.id] || [];
         const withoutToday = existing.filter(h => h.date !== today);
@@ -185,7 +237,7 @@
           ...ex,
           sets: (ex.sets || []).filter(Boolean),
         }));
-        const today = isoDate();
+        const today = viewDate;
         let history = prev.history || {};
         compactedExercises.forEach((ex, i) => {
           const def = programDay?.exercises?.[i];
@@ -218,7 +270,7 @@
         const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
         return {
           ...prev,
-          restDays: { ...prev.restDays, [restKey]: { date: isoDate(), day, blockId: activeBlock.id, ...rdata } },
+          restDays: { ...prev.restDays, [restKey]: { date: viewDate, day, blockId: activeBlock.id, ...rdata } },
         };
       });
     }, [restKey, day, updateData]);
@@ -231,7 +283,7 @@
     if (!authed) return <PasswordGate onUnlock={() => setAuthed(true)} />;
     if (!data) return <div className="gate"><div style={{ color: 'var(--mute)' }}>Loading...</div></div>;
 
-    const dateLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const dateLabel = parseISODate(viewDate).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const histories = data.history || {};
 
     return (
@@ -261,6 +313,9 @@
               day={day} onDayChange={setDay} programDay={programDay}
               session={session} restLog={restLog} histories={histories}
               phase={getActiveBlock(data)?.phase || BUILTIN_BLOCK.phase}
+              viewDate={viewDate} isToday={isToday}
+              onPrevDate={goPrevDate} onNextDate={goNextDate} onGoToday={goToday}
+              onAddSession={handleAddSession}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}

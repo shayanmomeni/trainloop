@@ -1,6 +1,11 @@
-// Train tab body: day picker + calendar row + day content (rest screen or
+// Train tab body: day picker + date stepper + day content (rest screen or
 // exercise cards + garmin pill). The page header lives in App.js so it can
 // adapt to whichever tab is active.
+//
+// Day picker = workout template selector (which day-of-week's program runs).
+// Date stepper = which calendar date is being viewed/edited. They're
+// independent — stepping date auto-syncs the picker to that date's
+// day-of-week (App.js does that), but the picker can override afterwards.
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
@@ -9,6 +14,8 @@
   function TrainTab({
     day, onDayChange, programDay,
     session, restLog, histories, phase,
+    viewDate, isToday,
+    onPrevDate, onNextDate, onGoToday, onAddSession,
     onSetSave, onWarmupSave, onRestSave,
     onSetDelete, onWarmupDelete,
     onOpenGarmin, dateLabel,
@@ -16,20 +23,44 @@
     return (
       <>
         <DayPicker day={day} onChange={onDayChange} />
-        <div className="calendar-row">
-          <Icon name="calendar" size={12} />
-          <span>{dateLabel}</span>
+
+        <div className="calendar-row" style={{ justifyContent: 'space-between', gap: 8 }}>
+          <button onClick={onPrevDate} className="btn-ghost" style={{ padding: 4, color: 'var(--dim)' }} aria-label="Previous date">
+            <Icon name="chevronLeft" size={16} />
+          </button>
+          <div className="row gap-2" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', minWidth: 0 }}>
+            <Icon name="calendar" size={12} />
+            <span className="truncate">{dateLabel}</span>
+            {!isToday && (
+              <button onClick={onGoToday} className="btn-ghost"
+                style={{ padding: '2px 8px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-text)', border: '1px solid var(--accent-border)', borderRadius: 6 }}>
+                TODAY
+              </button>
+            )}
+          </div>
+          <button onClick={onNextDate} className="btn-ghost" style={{ padding: 4, color: 'var(--dim)' }} aria-label="Next date">
+            <Icon name="chevronRight" size={16} />
+          </button>
         </div>
 
         {programDay.isRest ? (
           <RestDayScreen restLog={restLog} onSaveRest={onRestSave} />
+        ) : !session && !isToday ? (
+          <div className="card card-pad" style={{ textAlign: 'center', padding: 28 }}>
+            <div style={{ color: 'var(--mute)', fontSize: 13, marginBottom: 16 }}>
+              No session logged for this date.
+            </div>
+            <button onClick={onAddSession} className="btn btn-primary" style={{ padding: '12px 18px' }}>
+              + ADD WORKOUT
+            </button>
+          </div>
         ) : (
           <div className="col gap-3">
             {programDay.exercises.map((ex, i) => (
               <ExerciseCard key={ex.id} exercise={ex} idx={i}
                 sessionData={session?.exercises?.[i]}
                 history={histories[ex.id] || []}
-                phase={phase}
+                phase={phase} viewDate={viewDate}
                 onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
                 onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
                 onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
