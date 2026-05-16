@@ -4,15 +4,16 @@
   window.TL.components = window.TL.components || {};
   const { PROGRAM, DAY_ORDER } = window.TL;
 
-  function DayPicker({ day, onChange }) {
+  function DayPicker({ day, onChange, program }) {
+    const programDays = program || PROGRAM;
     return (
       <div className="day-picker">
         {DAY_ORDER.map(d => {
-          const meta = PROGRAM[d];
+          const meta = programDays[d] || PROGRAM[d];
           const active = day === d;
-          const cls = active ? 'pill active' : meta.isRest ? 'pill rest' : 'pill';
+          const cls = active ? 'pill active' : meta?.isRest ? 'pill rest' : 'pill';
           return (
-            <button key={d} onClick={() => onChange(d)} className={cls}>{meta.code}</button>
+            <button key={d} onClick={() => onChange(d)} className={cls}>{meta?.code || d.slice(0, 3).toUpperCase()}</button>
           );
         })}
       </div>

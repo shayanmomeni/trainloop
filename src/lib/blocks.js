@@ -104,9 +104,104 @@
     return Math.floor((b - a) / 86400000) + 1;
   }
 
+  // --- Programs --------------------------------------------------------------
+  // The hardcoded program in src/data/programs.js (window.TL.PROGRAM) is the
+  // "built-in" program. User-imported programs live in data.programs keyed by
+  // generated id. Blocks reference a program via block.programRef.
+
+  const BUILTIN_PROGRAM_ID = 'cut_v3';
+
+  function builtinProgramObject() {
+    return {
+      id: BUILTIN_PROGRAM_ID,
+      name: 'Beach Body Cut v3',
+      description: 'Built-in 5-day PPL split (Sat-Sun-Mon · Wed-Thu)',
+      builtin: true,
+      days: window.TL.PROGRAM,
+    };
+  }
+
+  function getProgramObjectById(data, programId) {
+    if (!programId || programId === BUILTIN_PROGRAM_ID || programId === 'builtin' || programId === 'custom') {
+      return builtinProgramObject();
+    }
+    const p = data?.programs?.[programId];
+    return p || builtinProgramObject();
+  }
+
+  function getProgramDaysById(data, programId) {
+    return getProgramObjectById(data, programId).days || window.TL.PROGRAM;
+  }
+
+  function getActiveProgramDays(data) {
+    const block = getActiveBlock(data);
+    return getProgramDaysById(data, block?.programRef);
+  }
+
+  function listAllPrograms(data) {
+    const customs = Object.values(data?.programs || {});
+    return [builtinProgramObject(), ...customs];
+  }
+
+  // Count exercises across all (non-rest) days of a program.
+  function programExerciseCount(program) {
+    if (!program?.days) return 0;
+    return Object.values(program.days).reduce((sum, d) => sum + ((d?.exercises || []).length), 0);
+  }
+
+  // Throws an Error with a human-readable message if the parsed JSON doesn't
+  // look like a valid program. Returns true on success.
+  function validateProgramJSON(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Must be a JSON object');
+    }
+    if (typeof parsed.name !== 'string' || !parsed.name.trim()) {
+      throw new Error('`name` (string) is required');
+    }
+    if (!parsed.days || typeof parsed.days !== 'object' || Array.isArray(parsed.days)) {
+      throw new Error('`days` (object) is required');
+    }
+    const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const dayKeys = Object.keys(parsed.days);
+    if (dayKeys.length === 0) throw new Error('At least one day required in `days`');
+    for (const dk of dayKeys) {
+      if (!validDays.includes(dk)) throw new Error(`Day "${dk}" not a valid weekday`);
+      const d = parsed.days[dk];
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error(`days.${dk}: must be an object`);
+      if (!Array.isArray(d.exercises)) throw new Error(`days.${dk}.exercises must be an array`);
+      if (!d.isRest && d.exercises.length === 0) {
+        throw new Error(`days.${dk}: no exercises (set isRest:true if intentional)`);
+      }
+      const validLoads = ['stack', 'plate', 'dumbbell', 'bodyweight'];
+      const validModes = ['linear', 'reps_first', 'hold', 'auto'];
+      for (let j = 0; j < d.exercises.length; j++) {
+        const ex = d.exercises[j];
+        if (!ex || typeof ex !== 'object') throw new Error(`days.${dk}.exercises[${j}]: not an object`);
+        for (const f of ['id', 'name', 'sets', 'repsMin', 'repsMax']) {
+          if (ex[f] === undefined || ex[f] === null || ex[f] === '') {
+            throw new Error(`days.${dk}.exercises[${j}].${f} is required`);
+          }
+        }
+        if (typeof ex.id !== 'string') throw new Error(`days.${dk}.exercises[${j}].id must be a string`);
+        if (typeof ex.name !== 'string') throw new Error(`days.${dk}.exercises[${j}].name must be a string`);
+        if (ex.loadType && !validLoads.includes(ex.loadType)) {
+          throw new Error(`days.${dk}.exercises[${j}].loadType "${ex.loadType}" invalid (use ${validLoads.join('/')})`);
+        }
+        if (ex.progressionMode && !validModes.includes(ex.progressionMode)) {
+          throw new Error(`days.${dk}.exercises[${j}].progressionMode "${ex.progressionMode}" invalid (use ${validModes.join('/')})`);
+        }
+      }
+    }
+    return true;
+  }
+
   window.TL.blocks = {
     BUILTIN_BLOCK_ID, BUILTIN_BLOCK,
+    BUILTIN_PROGRAM_ID,
     listBlocks, getActiveBlock, ensureBlocksMigrated, summarizeBlock,
     dayOfBlock, lengthOfBlock,
+    builtinProgramObject, getProgramObjectById, getProgramDaysById,
+    getActiveProgramDays, listAllPrograms, programExerciseCount,
+    validateProgramJSON,
   };
 })();

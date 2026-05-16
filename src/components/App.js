@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK } = window.TL.blocks;
+  const { ensureBlocksMigrated, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -63,7 +63,10 @@
       return () => { cancelled = true; };
     }, [authed]);
 
-    const programDay = PROGRAM[day];
+    // Active program's days come from the active block's programRef. Built-in
+    // PROGRAM is the fallback when no block / no programRef matches.
+    const activeProgramDays = data ? getActiveProgramDays(data) : PROGRAM;
+    const programDay = activeProgramDays?.[day] || PROGRAM[day];
     const today = isoDate();
     const isToday = viewDate === today;
     const sessionKey = `${viewDate}:${day}`;
@@ -77,10 +80,12 @@
       if (!data || !programDay || programDay.isRest) return;
       if (!data.sessions[sessionKey]) {
         const activeBlock = getActiveBlock(data) || BUILTIN_BLOCK;
+        const programRef = activeBlock.programRef || BUILTIN_PROGRAM_ID;
         const fresh = {
           date: viewDate,
           day,
           blockId: activeBlock.id,
+          programRef,
           startTime: Date.now(),
           exercises: programDay.exercises.map(ex => ({
             id: ex.id,
@@ -143,10 +148,12 @@
         if (prev.sessions[sessionKey]) return prev;
         if (!programDay || programDay.isRest) return prev;
         const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
+        const programRef = activeBlock.programRef || BUILTIN_PROGRAM_ID;
         const fresh = {
           date: viewDate,
           day,
           blockId: activeBlock.id,
+          programRef,
           startTime: Date.now(),
           exercises: programDay.exercises.map(ex => ({
             id: ex.id,
@@ -407,7 +414,7 @@
 
           {tab === 'train' && (
             <TrainTab
-              day={day} onDayChange={setDay} programDay={programDay}
+              day={day} onDayChange={setDay} programDay={programDay} activeProgramDays={activeProgramDays}
               session={session} restLog={restLog} histories={histories}
               phase={getActiveBlock(data)?.phase || BUILTIN_BLOCK.phase}
               viewDate={viewDate} isToday={isToday}

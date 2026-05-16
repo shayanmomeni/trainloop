@@ -18,6 +18,7 @@
   const { Icon, LineChart } = window.TL.components;
   const { PROGRAM, EFFORT_LEVELS } = window.TL;
   const { formatWeight, isoDate, parseISODate, shiftISO, dayOfWeek } = window.TL.utils;
+  const { getActiveProgramDays, getProgramDaysById, listAllPrograms } = window.TL.blocks;
 
   // Hardcoded for now; future: pull from active block.goal or profile.targetWeightKg.
   const TARGET_WEIGHT_KG = 75;
@@ -166,16 +167,18 @@
     }, [calendarCells]);
 
     // --- 3. Volume vs target -------------------------------------------------
+    // Target is derived from the ACTIVE program, not always the built-in.
+    const activeProgramDays = useMemo(() => getActiveProgramDays(data), [data?.blocks, data?.programs]);
     const weeklyTarget = useMemo(() => {
       const t = {};
-      for (const day of Object.values(PROGRAM)) {
+      for (const day of Object.values(activeProgramDays || {})) {
         for (const ex of (day.exercises || [])) {
-          const bp = bodyPartOf(ex);
-          t[bp] = (t[bp] || 0) + ex.sets;
+          const bp = ex.bodyPart || bodyPartOf(ex);
+          t[bp] = (t[bp] || 0) + (ex.sets || 0);
         }
       }
       return t;
-    }, []);
+    }, [activeProgramDays]);
 
     // "Volume vs target" is always a weekly question, so this section uses
     // a fixed last-7-days window regardless of the date toggle. Previously
@@ -187,18 +190,22 @@
       const o = {};
       for (const s of allSessions) {
         if (!s.date || s.date < last7Cutoff) continue;
+        // Each session lives under whichever program was active at its
+        // creation — resolved via s.programRef (defaults to built-in).
+        const programDays = getProgramDaysById(data, s.programRef);
         for (let i = 0; i < (s.exercises || []).length; i++) {
           const sessEx = s.exercises[i];
-          const def = PROGRAM[s.day]?.exercises?.[i];
+          const def = programDays?.[s.day]?.exercises?.[i];
           if (!def) continue;
-          // Replacement overrides body part if set.
-          const bp = sessEx?.replacement?.bodyPart || bodyPartOf(def);
+          // Replacement overrides body part if set; else prefer explicit
+          // def.bodyPart from the program, falling back to the heuristic.
+          const bp = sessEx?.replacement?.bodyPart || def.bodyPart || bodyPartOf(def);
           const cnt = (sessEx.sets || []).filter(Boolean).length;
           o[bp] = (o[bp] || 0) + cnt;
         }
       }
       return o;
-    }, [allSessions, last7Cutoff]);
+    }, [allSessions, last7Cutoff, data]);
 
     const volumeRows = useMemo(() => {
       return BODY_PART_ORDER
@@ -217,7 +224,22 @@
     );
 
     // --- 4. Per-exercise progression ----------------------------------------
-    const allExercises = useMemo(() => Object.values(PROGRAM).flatMap(d => d.exercises || []), []);
+    // Iterate exercises across ALL programs (built-in + imported customs) so
+    // history under any exercise.id can be matched back to its definition.
+    const allExercises = useMemo(() => {
+      const out = [];
+      const seen = new Set();
+      for (const p of listAllPrograms(data)) {
+        for (const day of Object.values(p.days || {})) {
+          for (const ex of (day.exercises || [])) {
+            if (!ex?.id || seen.has(ex.id)) continue;
+            seen.add(ex.id);
+            out.push(ex);
+          }
+        }
+      }
+      return out;
+    }, [data?.programs]);
     const progressionList = useMemo(() => {
       const out = allExercises.map(ex => {
         const full = data.history?.[ex.id] || [];

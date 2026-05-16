@@ -6,6 +6,7 @@
   const { Icon } = window.TL.components;
   const { PROGRAM } = window.TL;
   const { isoDate, formatWeight } = window.TL.utils;
+  const { getProgramDaysById } = window.TL.blocks;
 
   function ExportTab({ data }) {
     const [exportText, setExportText] = useState('');
@@ -47,7 +48,7 @@
       let txt = `SHAYAN — WEEKLY EXPORT (${isoDate()})\n${'='.repeat(50)}\n\n`;
       for (const s of sessions) {
         if (!s.exercises) continue;
-        const program = PROGRAM[s.day];
+        const program = getProgramDaysById(data, s.programRef)?.[s.day];
         const hasAny = s.exercises.some(ex => (ex.sets || []).some(set => set));
         if (!hasAny && !s.garmin) continue;
         txt += `${s.date} (${s.day?.toUpperCase()})\n`;

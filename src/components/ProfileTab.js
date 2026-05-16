@@ -11,12 +11,22 @@
   const { HISTORY_CAP, HISTORY_WARN_AT, INITIAL_DATA } = window.TL.storage;
   const {
     listBlocks, getActiveBlock, summarizeBlock, dayOfBlock, lengthOfBlock,
+    BUILTIN_PROGRAM_ID,
+    listAllPrograms, getProgramObjectById, programExerciseCount, validateProgramJSON,
   } = window.TL.blocks;
 
   // -- helpers ----------------------------------------------------------------
 
-  const allExercises = Object.values(PROGRAM).flatMap(d => d.exercises || []);
-  const exerciseById = (id) => allExercises.find(ex => ex.id === id);
+  // Look up an exercise by id across all programs (built-in + imported).
+  function exerciseByIdFor(data, id) {
+    for (const p of listAllPrograms(data)) {
+      for (const day of Object.values(p.days || {})) {
+        const ex = (day.exercises || []).find(e => e.id === id);
+        if (ex) return ex;
+      }
+    }
+    return null;
+  }
 
   function latestMeasurement(data) {
     const entries = Object.values(data.measurements || {});
@@ -51,7 +61,7 @@
     const dismissed = new Set((data.bannerState?.historyCap?.dismissedExerciseIds) || []);
     for (const [exId, entries] of Object.entries(data.history || {})) {
       if (entries.length >= HISTORY_WARN_AT && !dismissed.has(exId)) {
-        return { exId, count: entries.length, exercise: exerciseById(exId) };
+        return { exId, count: entries.length, exercise: exerciseByIdFor(data, exId) };
       }
     }
     return null;
@@ -417,13 +427,14 @@
     );
   }
 
-  function BlockEditModal({ open, onClose, initial, onSave, onEnd }) {
+  function BlockEditModal({ open, onClose, initial, onSave, onEnd, data }) {
     const [name, setName] = useState('');
     const [phase, setPhase] = useState('cut');
     const [startDate, setStartDate] = useState(isoDate());
     const [endDate, setEndDate] = useState('');
     const [goal, setGoal] = useState('');
     const [notes, setNotes] = useState('');
+    const [programRef, setProgramRef] = useState(BUILTIN_PROGRAM_ID);
     useEffect(() => {
       if (!open) return;
       const b = initial || {};
@@ -433,16 +444,18 @@
       setEndDate(b.endDate || '');
       setGoal(b.goal || '');
       setNotes(b.notes || '');
+      setProgramRef(b.programRef || BUILTIN_PROGRAM_ID);
     }, [open, initial]);
     if (!open) return null;
     const isEdit = !!initial;
+    const availablePrograms = listAllPrograms(data || {});
     const save = () => {
       const next = {
         ...(initial || {}),
         id: initial?.id || `block_${startDate.replace(/-/g, '_')}_${Math.floor(Math.random() * 1000)}`,
         name: name.trim() || 'Untitled block',
         phase, startDate, endDate: endDate || null, goal, notes,
-        programRef: initial?.programRef || 'custom',
+        programRef: programRef || BUILTIN_PROGRAM_ID,
       };
       onSave(next);
       onClose();
@@ -476,6 +489,14 @@
                 <div className="label">End date</div>
                 <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" />
               </div>
+            </div>
+            <div>
+              <div className="label">Program</div>
+              <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input">
+                {availablePrograms.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
+                ))}
+              </select>
             </div>
             <div>
               <div className="label">Goal</div>
@@ -558,6 +579,192 @@
     );
   }
 
+  function slugifySimple(s) {
+    return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'program';
+  }
+
+  function ProgramsSection({ data, onUpdate }) {
+    const [importOpen, setImportOpen] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importErr, setImportErr] = useState('');
+    const [editing, setEditing] = useState(null);
+    const [deleting, setDeleting] = useState(null);
+
+    const programs = useMemo(() => listAllPrograms(data), [data?.programs]);
+
+    const doImport = () => {
+      setImportErr('');
+      try {
+        const parsed = JSON.parse(importText);
+        validateProgramJSON(parsed);
+        const id = `prog_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const next = {
+          id,
+          name: parsed.name,
+          description: parsed.description || '',
+          days: parsed.days,
+        };
+        onUpdate(prev => ({
+          ...prev,
+          programs: { ...(prev.programs || {}), [id]: next },
+        }));
+        setImportOpen(false);
+        setImportText('');
+      } catch (e) {
+        setImportErr(e.message || 'Parse failed');
+      }
+    };
+
+    const doExport = (program) => {
+      const payload = {
+        name: program.name,
+        description: program.description || '',
+        days: program.days,
+      };
+      downloadJSON(payload, `program-${slugifySimple(program.name)}.json`);
+    };
+
+    const saveEdited = (updated) => {
+      onUpdate(prev => ({
+        ...prev,
+        programs: { ...(prev.programs || {}), [updated.id]: updated },
+      }));
+    };
+
+    const doDelete = (id) => {
+      onUpdate(prev => {
+        const { [id]: _gone, ...rest } = (prev.programs || {});
+        return { ...prev, programs: rest };
+      });
+      setDeleting(null);
+    };
+
+    return (
+      <div className="col gap-2">
+        <div className="row between">
+          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Programs</span>
+          <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
+            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
+            {importOpen ? 'CLOSE' : '+ IMPORT PROGRAM (JSON)'}
+          </button>
+        </div>
+
+        {importOpen && (
+          <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+              Paste a program JSON. Required shape:
+              <span className="mono"> {'{"name":"...","description":"...","days":{"saturday":{"code":"...","label":"...","title":"...","exercises":[{"id":"...","code":"...","name":"...","sets":4,"repsMin":6,"repsMax":10,"rest":"...","loadType":"stack|plate|dumbbell|bodyweight","bodyPart":"chest","progressionMode":"reps_first","warmup":true,"note":""}]}}}'}</span>
+            </div>
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              className="text-input"
+              style={{ minHeight: 180, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}
+              placeholder='{"name":"My Program", "days":{...}}'
+            />
+            {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {importErr}</div>}
+            <div className="row gap-2">
+              <button onClick={doImport} className="btn btn-primary flex-1" style={{ padding: '10px' }}>VALIDATE + SAVE</button>
+              <button onClick={() => { setImportOpen(false); setImportText(''); setImportErr(''); }} className="btn btn-dark" style={{ padding: '10px 14px' }}>Cancel</button>
+            </div>
+          </div>
+        )}
+
+        <div className="col gap-2">
+          {programs.map(p => {
+            const count = programExerciseCount(p);
+            return (
+              <div key={p.id} className="card card-pad" style={{ padding: 12 }}>
+                <div className="row gap-2" style={{ marginBottom: 4, alignItems: 'baseline' }}>
+                  <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{p.name}</span>
+                  {p.builtin && <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>BUILT-IN</span>}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 8 }}>
+                  {count} exercise{count === 1 ? '' : 's'}{p.description ? ` · ${p.description}` : ''}
+                </div>
+                <div className="row gap-2">
+                  {!p.builtin && (
+                    <button onClick={() => setEditing(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>EDIT</button>
+                  )}
+                  <button onClick={() => doExport(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>EXPORT JSON</button>
+                  {!p.builtin && (
+                    <button onClick={() => setDeleting(p)} className="btn btn-dark"
+                      style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>DELETE</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <ProgramEditModal open={!!editing} initial={editing} onClose={() => setEditing(null)} onSave={saveEdited} />
+        <ProgramDeleteConfirm program={deleting} onCancel={() => setDeleting(null)} onConfirm={() => doDelete(deleting.id)} />
+      </div>
+    );
+  }
+
+  function ProgramEditModal({ open, initial, onClose, onSave }) {
+    const [name, setName] = useState('');
+    const [description, setDescription] = useState('');
+    useEffect(() => {
+      if (!open) return;
+      setName(initial?.name || '');
+      setDescription(initial?.description || '');
+    }, [open, initial]);
+    if (!open || !initial) return null;
+    const save = () => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      onSave({ ...initial, name: trimmed, description });
+      onClose();
+    };
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="row between" style={{ marginBottom: 14 }}>
+            <h2>Edit program</h2>
+            <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
+            Re-import as new JSON to change the day/exercise schema.
+          </div>
+          <div className="col gap-3">
+            <div>
+              <div className="label">Name</div>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="text-input" />
+            </div>
+            <div>
+              <div className="label">Description</div>
+              <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="text-input" placeholder="optional" />
+            </div>
+          </div>
+          <button onClick={save} disabled={!name.trim()} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>SAVE</button>
+        </div>
+      </div>
+    );
+  }
+
+  function ProgramDeleteConfirm({ program, onCancel, onConfirm }) {
+    if (!program) return null;
+    return (
+      <div className="modal-backdrop" onClick={onCancel}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <h2>Delete program?</h2>
+            <button onClick={onCancel} className="close"><Icon name="x" size={18} /></button>
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--dim)', marginBottom: 12 }}>
+            <strong style={{ color: 'var(--text)' }}>{program.name}</strong> will be removed. Any block still referencing it will fall back to the built-in program for future sessions; existing sessions stamped with this program keep working.
+          </div>
+          <div className="row gap-2">
+            <button onClick={onCancel} className="btn btn-dark flex-1" style={{ padding: '12px' }}>Cancel</button>
+            <button onClick={onConfirm} className="btn flex-1" style={{ padding: '12px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Delete program</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function BlocksSection({ data, onUpdate }) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -578,7 +785,9 @@
 
     return (
       <div className="col gap-3">
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <ProgramsSection data={data} onUpdate={onUpdate} />
+        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 12 }} className="row between">
+          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Blocks</span>
           <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW BLOCK</button>
         </div>
         {blocks.length === 0 ? (
@@ -590,8 +799,8 @@
             ))}
           </div>
         )}
-        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} />
-        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} />
+        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} data={data} />
+        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} data={data} />
         <BlockDrillModal
           open={!!drillingInto}
           onClose={() => setDrillingInto(null)}

@@ -13,7 +13,7 @@
   const { isoDate } = window.TL.utils;
 
   function TrainTab({
-    day, onDayChange, programDay,
+    day, onDayChange, programDay, activeProgramDays,
     session, restLog, histories, phase,
     viewDate, isToday,
     onPrevDate, onNextDate, onGoToday, onAddSession,
@@ -28,7 +28,7 @@
     const onToday = isToday != null ? isToday : (viewDate === isoDate());
     return (
       <>
-        <DayPicker day={day} onChange={onDayChange} />
+        <DayPicker day={day} onChange={onDayChange} program={activeProgramDays} />
 
         <div className="calendar-row" style={{ justifyContent: 'space-between', gap: 8 }}>
           <button onClick={onPrevDate} className="btn-ghost" style={{ padding: 4, color: 'var(--dim)' }} aria-label="Previous date">
