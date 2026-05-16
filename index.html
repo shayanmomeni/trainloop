@@ -51,12 +51,24 @@
 <script type="text/babel" data-presets="react" src="src/components/HomeRoutineTab.js"></script>
 <script type="text/babel" data-presets="react" src="src/components/App.js"></script>
 
-<!-- Service worker registration -->
+<!-- Service worker registration + auto-reload when a new SW takes over.
+     The cache-first strategy in sw.js means a fresh deploy can otherwise sit
+     behind the old cache for one navigation. Listening for controllerchange
+     after the first controller is in place forces a one-shot reload as soon
+     as the new SW claims clients. -->
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     });
+    if (navigator.serviceWorker.controller) {
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+    }
   }
 </script>
 </body>
