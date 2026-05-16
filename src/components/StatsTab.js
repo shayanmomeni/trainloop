@@ -43,6 +43,8 @@
 
   function StatsTab({ data }) {
     const [scope, setScope] = useState('block'); // 'block' | 'all'
+    const [expandedRows, setExpandedRows] = useState({}); // per-exercise expand state for progression rows
+    const toggleRow = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
     const activeBlock = useMemo(() => getActiveBlock(data), [data.blocks]);
     const blockId = activeBlock?.id || null;
     const blockStart = activeBlock?.startDate || null;
@@ -288,15 +290,47 @@
           ) : (
             <div>
               {progressionList.map(({ exercise, history }, idx) => {
+                const isExpanded = !!expandedRows[exercise.id];
                 const series = history.map(h => ({ x: h.date, y: h.sets?.[0]?.weight ?? 0 }));
+                const unit = exercise.loadType === 'plate' ? 'kg/s' : 'kg';
                 return (
-                  <div key={exercise.id} style={{ padding: 12, borderTop: idx === 0 ? 'none' : '1px solid var(--border-soft)' }}>
-                    <div className="row gap-2" style={{ marginBottom: 6 }}>
-                      <span className="code-tag">{exercise.code}</span>
-                      <span style={{ color: 'var(--text)', fontSize: 13, fontWeight: 700 }}>{exercise.name}</span>
-                      <span style={{ color: 'var(--mute)', fontSize: 11, marginLeft: 'auto' }}>{history.length} entries</span>
-                    </div>
-                    <LineChart data={series} unit={exercise.loadType === 'plate' ? 'kg/s' : 'kg'} decimals={1} color="var(--accent)" fillColor="rgba(163,230,53,0.06)" height={80} />
+                  <div key={exercise.id} style={{ borderTop: idx === 0 ? 'none' : '1px solid var(--border-soft)' }}>
+                    <button
+                      onClick={() => toggleRow(exercise.id)}
+                      style={{ width: '100%', padding: 12, background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
+                    >
+                      <div className="row gap-2" style={{ alignItems: 'center' }}>
+                        <span className="code-tag">{exercise.code}</span>
+                        <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 0 }} className="truncate">{exercise.name}</span>
+                        <span style={{ color: 'var(--mute)', fontSize: 11 }}>{history.length} entr{history.length === 1 ? 'y' : 'ies'}</span>
+                        <span style={{ color: 'var(--mute)' }}><Icon name={isExpanded ? 'chevronUp' : 'chevronDown'} size={14} /></span>
+                      </div>
+                    </button>
+                    {isExpanded && (
+                      <div style={{ padding: '0 12px 12px' }}>
+                        <LineChart data={series} unit={unit} decimals={1} color="var(--accent)" fillColor="rgba(163,230,53,0.06)" height={80} />
+                        <div className="col gap-1" style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
+                          {history.slice().reverse().map((h, i) => {
+                            const firstSet = h.sets?.[0];
+                            const weightLabel = firstSet ? formatWeight(firstSet, exercise.loadType) : '—';
+                            const reps = (h.sets || []).map(s => s?.reps ?? '—').join(',');
+                            const efforts = (h.sets || []).map(s => {
+                              const eff = EFFORT_LEVELS.find(e => e.id === s?.effort);
+                              return eff?.label || (s?.effort || '—').toUpperCase();
+                            }).join('-');
+                            return (
+                              <div key={`${h.date}-${i}`} className="mono" style={{ fontSize: 11, lineHeight: 1.6 }}>
+                                <span style={{ color: 'var(--mute)' }}>{h.date}</span>
+                                <span style={{ color: 'var(--mute)' }}> · </span>
+                                <span style={{ color: 'var(--text)' }}>{weightLabel} × {reps}</span>
+                                <span style={{ color: 'var(--mute)' }}> · </span>
+                                <span style={{ color: 'var(--dim)' }}>{efforts}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
