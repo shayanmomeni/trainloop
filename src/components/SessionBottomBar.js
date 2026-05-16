@@ -33,6 +33,11 @@
           </div>
           {allDone ? (
             <button onClick={onMarkComplete} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 11, letterSpacing: '0.1em' }}>FINISH WORKOUT</button>
+          ) : totalSets > 0 ? (
+            <div className="row gap-2" style={{ alignItems: 'center' }}>
+              <span style={{ color: 'var(--accent-text)', fontFamily: 'ui-monospace', fontWeight: 800, fontSize: 13 }}>{pct}%</span>
+              <button onClick={onMarkComplete} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, letterSpacing: '0.1em' }}>FINISH</button>
+            </div>
           ) : (
             <div style={{ color: 'var(--accent-text)', fontFamily: 'ui-monospace', fontWeight: 800, fontSize: 14 }}>{pct}%</div>
           )}
