@@ -4,7 +4,7 @@
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
-  const { useState, useEffect, useMemo } = React;
+  const { useState, useEffect, useMemo, useRef } = React;
   const { Icon, NumberStepper, EditDeleteSheet } = window.TL.components;
   const { PROGRAM } = window.TL;
   const { isoDate } = window.TL.utils;
@@ -186,19 +186,34 @@
 
   function DailyCheckIn({ data, onUpdate }) {
     const today = isoDate();
-    const existing = data.dailyMetrics?.[today] || null;
-    const [activeKcal, setActiveKcal] = useState(existing?.activeKcal || 0);
-    const [totalKcal, setTotalKcal] = useState(existing?.totalKcal || 0);
-    const [steps, setSteps] = useState(existing?.steps || 0);
-    const [restingHr, setRestingHr] = useState(existing?.restingHr || 0);
-    const [hrvStatus, setHrvStatus] = useState(existing?.hrvStatus || '');
-    const [bodyBattery, setBodyBattery] = useState(existing?.bodyBattery || 0);
-    const [sleepHours, setSleepHours] = useState(existing?.sleepHours || 0);
-    const [caloriesEaten, setCaloriesEaten] = useState(existing?.caloriesEaten || 0);
-    const [notes, setNotes] = useState(existing?.notes || '');
+    // formDate decouples WHICH DAY this form is editing from today. Default is
+    // today; Import-from-Claude can switch it to whatever date the JSON carries.
+    const [formDate, setFormDate] = useState(today);
+    const existing = data.dailyMetrics?.[formDate] || null;
+    const [activeKcal, setActiveKcal] = useState(0);
+    const [totalKcal, setTotalKcal] = useState(0);
+    const [steps, setSteps] = useState(0);
+    const [restingHr, setRestingHr] = useState(0);
+    const [hrvStatus, setHrvStatus] = useState('');
+    const [bodyBattery, setBodyBattery] = useState(0);
+    const [sleepHours, setSleepHours] = useState(0);
+    const [caloriesEaten, setCaloriesEaten] = useState(0);
+    const [notes, setNotes] = useState('');
     const [savedFlash, setSavedFlash] = useState(false);
 
+    // Import-from-Claude state
+    const [importOpen, setImportOpen] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importErr, setImportErr] = useState('');
+    // Skip the existing→form sync that runs after an import (otherwise the
+    // entry already on file for that date would clobber the just-parsed values).
+    const justImported = useRef(false);
+
     useEffect(() => {
+      if (justImported.current) {
+        justImported.current = false;
+        return;
+      }
       if (existing) {
         setActiveKcal(existing.activeKcal || 0);
         setTotalKcal(existing.totalKcal || 0);
@@ -209,15 +224,54 @@
         setSleepHours(existing.sleepHours || 0);
         setCaloriesEaten(existing.caloriesEaten || 0);
         setNotes(existing.notes || '');
+      } else {
+        setActiveKcal(0); setTotalKcal(0); setSteps(0);
+        setRestingHr(0); setHrvStatus('');
+        setBodyBattery(0); setSleepHours(0);
+        setCaloriesEaten(0); setNotes('');
       }
-    }, [existing]);
+    }, [existing, formDate]);
 
     const save = () => {
-      const entry = { date: today, activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes };
-      onUpdate(prev => ({ ...prev, dailyMetrics: { ...prev.dailyMetrics, [today]: entry } }));
+      const entry = { date: formDate, activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes };
+      onUpdate(prev => ({ ...prev, dailyMetrics: { ...prev.dailyMetrics, [formDate]: entry } }));
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1500);
     };
+
+    function toNum(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseAndFill() {
+      setImportErr('');
+      try {
+        const parsed = JSON.parse(importText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('JSON must be an object');
+        }
+        if (typeof parsed.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+          throw new Error('`date` is required in YYYY-MM-DD format');
+        }
+        // Skip the existing→form sync for the next render, then push parsed values.
+        justImported.current = true;
+        setFormDate(parsed.date);
+        setActiveKcal(toNum(parsed.activeKcal));
+        setTotalKcal(toNum(parsed.totalKcal));
+        setSteps(toNum(parsed.steps));
+        setRestingHr(toNum(parsed.restingHr));
+        setHrvStatus(parsed.hrvStatus == null ? '' : String(parsed.hrvStatus));
+        setBodyBattery(toNum(parsed.bodyBattery));
+        setSleepHours(toNum(parsed.sleepHours));
+        setCaloriesEaten(toNum(parsed.caloriesEaten));
+        setNotes(parsed.notes == null ? '' : String(parsed.notes));
+        setImportOpen(false);
+        setImportText('');
+      } catch (e) {
+        setImportErr(e.message || 'Parse failed');
+      }
+    }
 
     const recent = useMemo(() => {
       return Object.values(data.dailyMetrics || {})
@@ -227,7 +281,45 @@
 
     return (
       <div className="col gap-3">
-        <div className="hdr-eyebrow">{today}</div>
+        <div className="row between" style={{ alignItems: 'center' }}>
+          <div className="hdr-eyebrow row gap-2" style={{ alignItems: 'center' }}>
+            <span>{formDate}</span>
+            {formDate !== today && (
+              <button onClick={() => setFormDate(today)} className="small-link"
+                style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-text)' }}>
+                ← TODAY
+              </button>
+            )}
+          </div>
+          <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
+            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
+            {importOpen ? 'CLOSE' : '+ IMPORT FROM CLAUDE'}
+          </button>
+        </div>
+
+        {importOpen && (
+          <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+              Paste JSON: <span className="mono">{'{"date":"2026-05-17","activeKcal":650,"totalKcal":2400,"steps":8200,"restingHr":58,"hrvStatus":"balanced","bodyBattery":72,"sleepHours":7.2,"caloriesEaten":1850,"notes":""}'}</span>
+            </div>
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              className="text-input"
+              style={{ minHeight: 140, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}
+              placeholder='{"date":"YYYY-MM-DD", ...}'
+            />
+            {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {importErr}</div>}
+            <div className="row gap-2">
+              <button onClick={parseAndFill} className="btn btn-primary flex-1" style={{ padding: '10px' }}>
+                PARSE + FILL FORM
+              </button>
+              <button onClick={() => { setImportOpen(false); setImportText(''); setImportErr(''); }}
+                className="btn btn-dark" style={{ padding: '10px 14px' }}>Cancel</button>
+            </div>
+          </div>
+        )}
+
         <div className="grid-2">
           <div>
             <div className="label">Active kcal</div>
@@ -273,7 +365,9 @@
           <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="how do you feel?" />
         </div>
         <button onClick={save} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
-          {savedFlash ? '✓ SAVED' : (existing ? 'UPDATE TODAY' : 'SAVE TODAY')}
+          {savedFlash ? '✓ SAVED' : (existing
+            ? (formDate === today ? 'UPDATE TODAY' : `UPDATE ${formDate}`)
+            : (formDate === today ? 'SAVE TODAY' : `SAVE ${formDate}`))}
         </button>
 
         {recent.length > 0 && (
