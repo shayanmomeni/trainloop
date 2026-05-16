@@ -341,8 +341,8 @@
             </div>
             <div>
               <div className="label">Phase</div>
-              <div className="grid-4">
-                {['cut', 'maintenance', 'bulk', 'recomp'].map(p => (
+              <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                {['cut', 'maintenance', 'bulk', 'recomp', 'strength'].map(p => (
                   <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'}>{p.toUpperCase()}</button>
                 ))}
               </div>

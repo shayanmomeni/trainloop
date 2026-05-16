@@ -8,7 +8,7 @@
 
   function TrainTab({
     day, onDayChange, programDay,
-    session, restLog, histories,
+    session, restLog, histories, phase,
     onSetSave, onWarmupSave, onRestSave,
     onSetDelete, onWarmupDelete,
     onOpenGarmin, dateLabel,
@@ -29,6 +29,7 @@
               <ExerciseCard key={ex.id} exercise={ex} idx={i}
                 sessionData={session?.exercises?.[i]}
                 history={histories[ex.id] || []}
+                phase={phase}
                 onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
                 onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
                 onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}

@@ -7,12 +7,13 @@
   const { suggestNext } = window.TL.logic;
   const { formatWeight } = window.TL.utils;
 
-  function ExerciseCard({ exercise, idx, sessionData, history, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
+  function ExerciseCard({ exercise, idx, sessionData, history, phase, onSetSave, onWarmupSave, onSetDelete, onWarmupDelete }) {
     const [expanded, setExpanded] = useState(false);
+    const [showReason, setShowReason] = useState(false);
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = exercise.sets;
     const isDone = completed >= totalSets;
-    const suggestion = suggestNext(history, exercise);
+    const suggestion = suggestNext(history, exercise, { phase });
     const last = history && history.length ? history[history.length - 1] : null;
     const firstSavedWeight = sessionData?.sets?.find(s => s)?.weight;
     const firstSavedReps = sessionData?.sets?.find(s => s)?.reps;
@@ -64,7 +65,10 @@
                 </div>
                 <div className="suggestion">
                   <Icon name="trendUp" size={12} color="var(--accent)" />
-                  <span>{suggestion.message}</span>
+                  <span style={{ flex: 1 }}>{suggestion.message}</span>
+                  <button onClick={() => setShowReason(true)} className="btn-ghost" style={{ padding: 2 }} aria-label="Why this suggestion">
+                    <Icon name="info" size={12} />
+                  </button>
                 </div>
               </div>
             ) : (
@@ -101,6 +105,28 @@
                   onSave={(data) => onSetSave(i, data)}
                   onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}
+            </div>
+          </div>
+        )}
+
+        {showReason && (
+          <div className="modal-backdrop" onClick={() => setShowReason(false)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <h2 style={{ fontSize: 16 }}>Suggestion logic</h2>
+                <button onClick={() => setShowReason(false)} className="close"><Icon name="x" size={18} /></button>
+              </div>
+              <div className="row gap-2" style={{ marginBottom: 12 }}>
+                <span className="code-tag" style={{ color: 'var(--accent-text)' }}>{(suggestion.mode || '').toUpperCase()}</span>
+                <span className="code-tag">{(suggestion.phase || '').toUpperCase()} PHASE</span>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.6 }}>
+                {suggestion.reasoning}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
+                Change this exercise's mode in <span className="mono">src/data/programs.js</span> (progressionMode field).
+              </div>
+              <button onClick={() => setShowReason(false)} className="btn btn-dark" style={{ width: '100%', marginTop: 14, padding: '12px' }}>Close</button>
             </div>
           </div>
         )}

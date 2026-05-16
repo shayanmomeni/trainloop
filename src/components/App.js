@@ -216,6 +216,7 @@
             <TrainTab
               day={day} onDayChange={setDay} programDay={programDay}
               session={session} restLog={restLog} histories={histories}
+              phase={getActiveBlock(data)?.phase || BUILTIN_BLOCK.phase}
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
