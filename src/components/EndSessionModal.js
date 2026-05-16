@@ -27,14 +27,11 @@
         setRecoveryHr(garminData.recoveryHr || 0);
         setNotes(garminData.notes || '');
       } else {
-        const auto = sessionStartTime
-          ? Math.max(1, Math.round((Date.now() - sessionStartTime) / 60000))
-          : 0;
-        setDuration(auto);
-        setAvgHr(0); setMaxHr(0); setCalories(0); setZone4Pct(0); setRecoveryHr(0);
+        // Always start empty — user types the real number off the Garmin watch.
+        setDuration(0); setAvgHr(0); setMaxHr(0); setCalories(0); setZone4Pct(0); setRecoveryHr(0);
         setNotes('');
       }
-    }, [open, garminData, sessionStartTime]);
+    }, [open, garminData]);
 
     if (!open) return null;
 
@@ -54,7 +51,7 @@
 
           <div className="col gap-3">
             <div>
-              <div className="label">Duration (min) <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· auto from start</span></div>
+              <div className="label">Duration (min)</div>
               <NumberStepper value={duration} onChange={setDuration} step={1} coarseStep={5} min={0} decimals={0} editable />
             </div>
             <div className="grid-2">
