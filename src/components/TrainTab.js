@@ -34,11 +34,15 @@
             {session?.garmin && (
               <div className="garmin-pill">
                 <div className="row gap-2" style={{ color: 'var(--red-text)', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
-                  <Icon name="heart" size={14} /> Garmin logged
+                  <Icon name="heart" size={14} /> Workout logged
                 </div>
                 <div className="mono" style={{ fontSize: 12, color: 'var(--dim)' }}>
                   {session.garmin.duration}min · avg HR {session.garmin.avgHr} · max {session.garmin.maxHr} · {session.garmin.calories} kcal · recovery {session.garmin.recoveryHr}hr
+                  {session.garmin.zone4Pct ? ` · z4+ ${session.garmin.zone4Pct}%` : ''}
                 </div>
+                {session.garmin.notes && (
+                  <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 6, fontStyle: 'italic' }}>"{session.garmin.notes}"</div>
+                )}
                 <button onClick={onOpenGarmin} className="small-link" style={{ marginTop: 4 }}>edit</button>
               </div>
             )}

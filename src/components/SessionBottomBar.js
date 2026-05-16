@@ -32,7 +32,7 @@
             </div>
           </div>
           {allDone ? (
-            <button onClick={onMarkComplete} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 11, letterSpacing: '0.1em' }}>ADD GARMIN</button>
+            <button onClick={onMarkComplete} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 11, letterSpacing: '0.1em' }}>FINISH WORKOUT</button>
           ) : (
             <div style={{ color: 'var(--accent-text)', fontFamily: 'ui-monospace', fontWeight: 800, fontSize: 14 }}>{pct}%</div>
           )}

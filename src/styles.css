@@ -123,6 +123,20 @@ input { font-family: inherit; }
   color: var(--text);
 }
 .stepper-val.big { font-size: 24px; padding: 10px 16px; }
+.stepper-val.tappable {
+  border: none;
+  cursor: text;
+  -webkit-user-select: none; user-select: none;
+}
+.stepper-val.tappable:hover { background: rgba(42,42,42,0.85); }
+.stepper-val.tappable:active { transform: scale(0.98); }
+.stepper-val.editing {
+  outline: 2px solid var(--accent-border);
+  background: var(--card);
+  caret-color: var(--accent);
+  -webkit-user-select: text; user-select: text;
+}
+input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 
 /* Effort buttons */
 .effort-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

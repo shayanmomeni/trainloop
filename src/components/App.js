@@ -6,7 +6,7 @@
   const { useState, useEffect, useCallback } = React;
   const {
     Icon, PasswordGate, TrainTab, StatsTab, ExportTab,
-    SessionBottomBar, EffortInfoModal, GarminModal,
+    SessionBottomBar, EffortInfoModal, EndSessionModal,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay } = window.TL.utils;
@@ -207,7 +207,14 @@
         </div>
 
         <EffortInfoModal open={showInfo} onClose={() => setShowInfo(false)} />
-        <GarminModal open={showGarmin} onClose={() => setShowGarmin(false)} garminData={session?.garmin} onSave={handleGarminSave} />
+        <EndSessionModal
+          open={showGarmin}
+          onClose={() => setShowGarmin(false)}
+          garminData={session?.garmin}
+          sessionStartTime={session?.startTime}
+          dateLabel={dateLabel}
+          onSave={handleGarminSave}
+        />
       </div>
     );
   }

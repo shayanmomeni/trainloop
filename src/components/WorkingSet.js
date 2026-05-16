@@ -21,7 +21,6 @@
       }
     }, [suggestedWeight, targetReps, saved, userEdited]);
 
-    const weightStep = exercise.loadType === 'plate' ? 1.25 : 2.5;
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
 
     if (saved && !editing) {
@@ -50,11 +49,11 @@
         <div className="grid-2" style={{ marginBottom: 8 }}>
           <div>
             <div className="label">Weight ({weightSuffix})</div>
-            <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={weightStep} />
+            <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={1.25} coarseStep={5} editable />
           </div>
           <div>
             <div className="label">Reps</div>
-            <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={1} />
+            <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={1} decimals={0} editable />
           </div>
         </div>
         <button onClick={() => { onSave({ weight, reps }); setEditing(false); setUserEdited(false); }} className="wu-save-btn">
@@ -78,7 +77,6 @@
       }
     }, [prevWeight, prevReps, set, userEdited, exercise.repsMax]);
 
-    const weightStep = exercise.loadType === 'plate' ? 1.25 : 2.5;
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
 
     const handleSave = () => {
@@ -118,13 +116,13 @@
           {exercise.loadType !== 'bodyweight' && (
             <div>
               <div className="label">Weight ({weightSuffix})</div>
-              <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={weightStep} big />
+              <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={1.25} coarseStep={5} editable big />
               {exercise.loadType === 'plate' && <div className="mute-text" style={{ fontSize: 11, marginTop: 4, marginLeft: 8 }}>= {weight * 2}kg total on machine</div>}
             </div>
           )}
           <div>
             <div className="label">Reps ({exercise.repsMin}-{exercise.repsMax} target)</div>
-            <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={0} big />
+            <NumberStepper value={reps} onChange={(v) => { setUserEdited(true); setReps(v); }} step={1} min={0} decimals={0} editable big />
           </div>
           <div>
             <div className="label">Effort (after last rep)</div>
