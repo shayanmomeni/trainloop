@@ -92,6 +92,18 @@
       setDay(getCurrentDay());
     }, []);
 
+    // Jump from Stats calendar cell → Train tab focused on that date. If
+    // there's an existing session/restDay for the date, snap day to its
+    // recorded day-template; otherwise use the calendar day-of-week.
+    const handleJumpToDate = useCallback((iso) => {
+      const sessForDate = Object.values(data?.sessions || {}).find(s => s.date === iso);
+      const restForDate = Object.values(data?.restDays || {}).find(r => r.date === iso);
+      const dayKey = sessForDate?.day || restForDate?.day || dayOfWeek(parseISODate(iso));
+      setViewDate(iso);
+      setDay(dayKey);
+      setTab('train');
+    }, [data]);
+
     const session = data?.sessions?.[sessionKey];
     const restLog = data?.restDays?.[restKey];
 
@@ -321,7 +333,7 @@
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
             />
           )}
-          {tab === 'stats' && <StatsTab data={data} />}
+          {tab === 'stats' && <StatsTab data={data} onJumpToDate={handleJumpToDate} />}
           {tab === 'profile' && <ProfileTab data={data} onUpdate={updateData} />}
           {tab === 'body' && <MeasurementsTab data={data} onUpdate={updateData} />}
           {tab === 'home' && <HomeRoutineTab data={data} onUpdate={updateData} />}

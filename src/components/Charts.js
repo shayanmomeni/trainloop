@@ -24,6 +24,7 @@
     unit = '',
     decimals,
     emptyMessage = 'Not enough data yet — log at least two entries.',
+    referenceLines = [],   // [{ y, color, label }] — horizontal reference lines (target weight, etc)
   }) {
     if (!data || data.length === 0) {
       return <div style={{ padding: 14, fontSize: 12, color: 'var(--mute)', textAlign: 'center' }}>{emptyMessage}</div>;
@@ -40,8 +41,10 @@
     const sorted = data.slice().sort((a, b) => toMs(a.x) - toMs(b.x));
     const xs = sorted.map(d => toMs(d.x));
     const ys = sorted.map(d => d.y);
+    const refYs = (referenceLines || []).map(r => r.y).filter(y => typeof y === 'number');
+    const allYs = ys.concat(refYs);
     const xMin = Math.min(...xs), xMax = Math.max(...xs);
-    const yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const yMin = Math.min(...allYs), yMax = Math.max(...allYs);
     const yRange = yMax - yMin;
     const yPad = yRange === 0 ? Math.max(1, Math.abs(yMax) * 0.05) : yRange * 0.15;
     const yLo = yMin - yPad;
@@ -63,6 +66,18 @@
     return (
       <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: 'block' }}>
         {fillColor && <path d={areaPath} fill={fillColor} stroke="none" />}
+        {(referenceLines || []).map((r, i) => (
+          typeof r.y === 'number' ? (
+            <g key={`ref-${i}`}>
+              <line x1={pad.left} y1={sy(r.y)} x2={w - pad.right} y2={sy(r.y)}
+                stroke={r.color || 'var(--mute)'} strokeWidth="1" strokeDasharray="4 4" opacity="0.7" />
+              {r.label && (
+                <text x={w - pad.right - 4} y={sy(r.y) - 4} fill={r.color || 'var(--mute)'}
+                  fontSize="10" textAnchor="end" fontFamily="ui-monospace,Menlo,monospace">{r.label}</text>
+              )}
+            </g>
+          ) : null
+        ))}
         <polyline points={points} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
         {sorted.map((d, i) => (
           <circle key={i} cx={sx(xs[i])} cy={sy(d.y)} r={i === sorted.length - 1 ? 3.5 : 2} fill={color} />

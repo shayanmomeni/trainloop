@@ -1,22 +1,26 @@
-// Stats tab — block-aware aggregations and trends.
+// Stats tab — prioritized dashboard.
 //
-// Sections in order:
-//   1. Top stat cards (sessions / exercises tracked in scope)
-//   2. Per-exercise progression line charts (toggle: this block | all time)
-//   3. Volume by body part for the active block (bar rows)
-//   4. Effort distribution for the active block (bar rows)
-//   5. Energy balance from dailyMetrics
-//   6. Session intensity (avg HR + duration over time, from session.garmin)
-//   7. Rest-discipline flags (≥12 sets and duration < sets × 2 min = "rushed")
-//   8. Rest days surface
+// Date range toggle (7d / 30d / 90d / all time) at top scopes most sections,
+// EXCEPT the Calendar grid (always last 30 days) and Beach body progress
+// (always all-time so the journey arc stays visible).
+//
+// Section order:
+//   1. Beach body progress      — weight line vs 75kg target, current/Δ/weekly-rate
+//   2. Calendar grid (30 days)  — colored cells: lime=workout, blue=rest, gray=empty
+//   3. Volume vs target         — weekly sets/body-part vs program target, colored bars
+//   4. Per-exercise progression — collapsible rows with ↑→↓ trend (last 3 entries)
+//   5. Effort distribution      — EASY/GOOD/LIMIT/FAIL share with coaching footer
+//   6. Session intensity        — auto-shown once 3+ Garmin sessions exist
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { useState, useMemo } = React;
-  const { Icon, LineChart, BarRow } = window.TL.components;
+  const { Icon, LineChart } = window.TL.components;
   const { PROGRAM, EFFORT_LEVELS } = window.TL;
-  const { formatWeight } = window.TL.utils;
-  const { getActiveBlock } = window.TL.blocks;
+  const { formatWeight, isoDate, parseISODate, shiftISO, dayOfWeek } = window.TL.utils;
+
+  // Hardcoded for now; future: pull from active block.goal or profile.targetWeightKg.
+  const TARGET_WEIGHT_KG = 75;
 
   // --- body-part classifier (heuristic over exercise names) ------------------
   const BODY_PART_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'calves', 'core', 'forearms', 'other'];
@@ -34,69 +38,157 @@
     return 'other';
   }
 
-  function inDateRange(date, startDate, endDate) {
-    if (!date) return false;
-    if (startDate && date < startDate) return false;
-    if (endDate && date > endDate) return false;
-    return true;
+  function tonnage(h) {
+    const w = h?.sets?.[0]?.weight ?? 0;
+    const totalReps = (h?.sets || []).reduce((sum, s) => sum + (s?.reps || 0), 0);
+    return w * totalReps;
   }
 
-  function StatsTab({ data }) {
-    const [scope, setScope] = useState('block'); // 'block' | 'all'
-    const [expandedRows, setExpandedRows] = useState({}); // per-exercise expand state for progression rows
+  function trendFor(historyInScope) {
+    if (!historyInScope || historyInScope.length < 2) return 'flat';
+    const last3 = historyInScope.slice(-3);
+    const t0 = tonnage(last3[0]);
+    const tN = tonnage(last3[last3.length - 1]);
+    const ref = Math.max(1, t0);
+    const ratio = (tN - t0) / ref;
+    if (ratio > 0.02) return 'up';
+    if (ratio < -0.02) return 'down';
+    return 'flat';
+  }
+
+  function StatsTab({ data, onJumpToDate }) {
+    const [range, setRange] = useState('30d');
+    const [expandedRows, setExpandedRows] = useState({});
     const toggleRow = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
-    const activeBlock = useMemo(() => getActiveBlock(data), [data.blocks]);
-    const blockId = activeBlock?.id || null;
-    const blockStart = activeBlock?.startDate || null;
-    const blockEnd = activeBlock?.endDate || null;
 
-    // -- scoped session lists -------------------------------------------------
+    const today = isoDate();
+    const rangeDays = range === 'all' ? null : { '7d': 7, '30d': 30, '90d': 90 }[range];
+    const cutoff = rangeDays != null ? shiftISO(today, -(rangeDays - 1)) : null;
+    const inScope = (date) => !cutoff || (date && date >= cutoff);
+
+    // --- session/measurement collections -------------------------------------
     const allSessions = useMemo(() => Object.values(data.sessions || {}), [data.sessions]);
-    const blockSessions = useMemo(
-      () => allSessions.filter(s => blockId ? s.blockId === blockId : true),
-      [allSessions, blockId]
-    );
-    const scopedSessions = scope === 'block' ? blockSessions : allSessions;
+    const scopedSessions = useMemo(() => allSessions.filter(s => inScope(s.date)), [allSessions, cutoff]);
 
-    // -- per-exercise progression --------------------------------------------
+    const weeksInScope = useMemo(() => {
+      if (rangeDays != null) return rangeDays / 7;
+      // 'all' — span from first to last session date inclusive
+      if (!allSessions.length) return 1;
+      const dates = allSessions.map(s => s.date).filter(Boolean).sort();
+      if (!dates.length) return 1;
+      const days = (parseISODate(dates[dates.length - 1]) - parseISODate(dates[0])) / 86400000 + 1;
+      return Math.max(1, days / 7);
+    }, [rangeDays, allSessions]);
+
+    // --- 1. Beach body progress ----------------------------------------------
+    const sortedMeasurements = useMemo(() => {
+      return Object.values(data.measurements || {})
+        .filter(m => m && typeof m.weightKg === 'number' && m.weightKg > 0)
+        .slice()
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }, [data.measurements]);
+
+    const bodyStats = useMemo(() => {
+      if (sortedMeasurements.length === 0) return null;
+      const first = sortedMeasurements[0];
+      const last = sortedMeasurements[sortedMeasurements.length - 1];
+      const weeklyRate = sortedMeasurements.length >= 2
+        ? (() => {
+            const days = (parseISODate(last.date) - parseISODate(first.date)) / 86400000;
+            if (days <= 0) return null;
+            return (last.weightKg - first.weightKg) / (days / 7);
+          })()
+        : null;
+      const toGo = last.weightKg - TARGET_WEIGHT_KG;
+      return { current: last.weightKg, toGo, weeklyRate };
+    }, [sortedMeasurements]);
+
+    const weightSeries = sortedMeasurements.map(m => ({ x: m.date, y: m.weightKg }));
+
+    // --- 2. Calendar grid (last 30 days fixed) -------------------------------
+    const calendarCells = useMemo(() => {
+      const sessionsByDate = {};
+      const restsByDate = {};
+      for (const s of allSessions)            if (s.date) sessionsByDate[s.date] = s;
+      for (const r of Object.values(data.restDays || {})) if (r.date) restsByDate[r.date] = r;
+
+      const cells = [];
+      const todayD = parseISODate(today);
+      const startD = new Date(todayD);
+      startD.setDate(todayD.getDate() - 29); // 30 days inclusive
+      // leading empty cells to align to weekday (Sunday-start week)
+      for (let i = 0; i < startD.getDay(); i++) cells.push({ empty: true, key: `lead-${i}` });
+      for (let i = 0; i < 30; i++) {
+        const d = new Date(startD);
+        d.setDate(startD.getDate() + i);
+        const iso = isoDate(d);
+        const sess = sessionsByDate[iso];
+        const rest = restsByDate[iso];
+        let color = 'gray';
+        if (sess?.completed) color = 'lime';
+        else if (sess) color = 'partial';   // started but not finished
+        else if (rest) color = 'blue';
+        cells.push({ date: iso, dayNum: d.getDate(), monthFirst: d.getDate() === 1, color, key: iso });
+      }
+      while (cells.length % 7 !== 0) cells.push({ empty: true, key: `trail-${cells.length}` });
+      return cells;
+    }, [allSessions, data.restDays, today]);
+
+    // --- 3. Volume vs target -------------------------------------------------
+    const weeklyTarget = useMemo(() => {
+      const t = {};
+      for (const day of Object.values(PROGRAM)) {
+        for (const ex of (day.exercises || [])) {
+          const bp = bodyPartOf(ex);
+          t[bp] = (t[bp] || 0) + ex.sets;
+        }
+      }
+      return t;
+    }, []);
+
+    const observedSets = useMemo(() => {
+      const o = {};
+      for (const s of scopedSessions) {
+        for (let i = 0; i < (s.exercises || []).length; i++) {
+          const def = PROGRAM[s.day]?.exercises?.[i];
+          if (!def) continue;
+          const bp = bodyPartOf(def);
+          const cnt = (s.exercises[i].sets || []).filter(Boolean).length;
+          o[bp] = (o[bp] || 0) + cnt;
+        }
+      }
+      return o;
+    }, [scopedSessions]);
+
+    const volumeRows = useMemo(() => {
+      return BODY_PART_ORDER
+        .filter(bp => (weeklyTarget[bp] || 0) > 0)
+        .map(bp => {
+          const target = weeklyTarget[bp];
+          const total = observedSets[bp] || 0;
+          const weekly = total / weeksInScope;
+          const pct = target > 0 ? weekly / target : 0;
+          return { bp, target, total, weekly, pct };
+        });
+    }, [weeklyTarget, observedSets, weeksInScope]);
+
+    // --- 4. Per-exercise progression ----------------------------------------
     const allExercises = useMemo(() => Object.values(PROGRAM).flatMap(d => d.exercises || []), []);
     const progressionList = useMemo(() => {
       const out = allExercises.map(ex => {
-        let history = data.history?.[ex.id] || [];
-        if (scope === 'block' && blockStart) {
-          history = history.filter(h => inDateRange(h.date, blockStart, blockEnd));
-        }
-        return { exercise: ex, history };
+        const full = data.history?.[ex.id] || [];
+        const scoped = full.filter(h => inScope(h.date));
+        return { exercise: ex, history: scoped };
       }).filter(p => p.history.length > 0);
       out.sort((a, b) => (b.history[b.history.length - 1].date || '').localeCompare(a.history[a.history.length - 1].date || ''));
       return out;
-    }, [allExercises, data.history, scope, blockStart, blockEnd]);
+    }, [allExercises, data.history, cutoff]);
 
-    // -- volume by body part (active block only) ------------------------------
-    const volumeByBodyPart = useMemo(() => {
-      const counts = {};
-      for (const s of blockSessions) {
-        if (!s.exercises) continue;
-        const program = PROGRAM[s.day];
-        s.exercises.forEach((ex, i) => {
-          const def = program?.exercises?.[i];
-          if (!def) return;
-          const bp = bodyPartOf(def);
-          const setCount = (ex.sets || []).filter(Boolean).length;
-          counts[bp] = (counts[bp] || 0) + setCount;
-        });
-      }
-      return BODY_PART_ORDER
-        .map(bp => ({ bp, sets: counts[bp] || 0 }))
-        .filter(r => r.sets > 0);
-    }, [blockSessions]);
-    const volumeMax = Math.max(1, ...volumeByBodyPart.map(r => r.sets));
-
-    // -- effort distribution (active block) -----------------------------------
+    // --- 5. Effort distribution ---------------------------------------------
     const effortDist = useMemo(() => {
       const counts = { easy: 0, good: 0, limit: 0, failed: 0 };
       let total = 0;
-      for (const s of blockSessions) {
+      for (const s of scopedSessions) {
         for (const ex of (s.exercises || [])) {
           for (const set of (ex.sets || [])) {
             if (set?.effort && counts[set.effort] != null) {
@@ -107,202 +199,179 @@
         }
       }
       return { counts, total };
-    }, [blockSessions]);
+    }, [scopedSessions]);
 
-    // -- energy balance from dailyMetrics ------------------------------------
-    const energyBalance = useMemo(() => {
-      const entries = Object.values(data.dailyMetrics || {})
-        .filter(d => (d.caloriesEaten || 0) > 0 || (d.totalKcal || 0) > 0)
-        .map(d => ({ x: d.date, y: (d.caloriesEaten || 0) - (d.totalKcal || 0) }));
-      if (scope === 'block' && blockStart) {
-        return entries.filter(e => inDateRange(e.x, blockStart, blockEnd));
-      }
-      return entries;
-    }, [data.dailyMetrics, scope, blockStart, blockEnd]);
-
-    // -- session intensity (Garmin) ------------------------------------------
-    const intensitySessions = useMemo(() => {
+    // --- 6. Session intensity (gated) ---------------------------------------
+    const garminSessions = useMemo(() => {
       return scopedSessions
         .filter(s => s.garmin && (s.garmin.avgHr || s.garmin.duration))
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     }, [scopedSessions]);
-    const hrSeries = intensitySessions.filter(s => s.garmin.avgHr > 0).map(s => ({ x: s.date, y: s.garmin.avgHr }));
-    const durSeries = intensitySessions.filter(s => s.garmin.duration > 0).map(s => ({ x: s.date, y: s.garmin.duration }));
+    const showIntensity = garminSessions.length >= 3;
+    const hrSeries = garminSessions.filter(s => s.garmin.avgHr > 0).map(s => ({ x: s.date, y: s.garmin.avgHr }));
+    const durSeries = garminSessions.filter(s => s.garmin.duration > 0).map(s => ({ x: s.date, y: s.garmin.duration }));
 
-    // -- rest-discipline check -----------------------------------------------
-    const rushed = useMemo(() => {
-      const out = [];
-      for (const s of scopedSessions) {
-        const setCount = (s.exercises || []).reduce((sum, ex) => sum + (ex.sets || []).filter(Boolean).length, 0);
-        const dur = s.garmin?.duration;
-        if (setCount >= 12 && dur && dur < setCount * 2) {
-          out.push({ date: s.date, day: s.day, setCount, duration: dur, expected: setCount * 2 });
-        }
-      }
-      return out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    }, [scopedSessions]);
-
-    // -- rest days surface ---------------------------------------------------
-    const recentRestDays = useMemo(() => {
-      const restDays = Object.values(data.restDays || {});
-      const scoped = scope === 'block' && blockId ? restDays.filter(r => r.blockId === blockId) : restDays;
-      return scoped.sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
-    }, [data.restDays, scope, blockId]);
-
+    // --- render --------------------------------------------------------------
     return (
       <div className="col gap-3">
-        {/* scope toggle */}
-        <div className="row gap-2">
-          <button onClick={() => setScope('block')} className={scope === 'block' ? 'pill active' : 'pill'}>THIS BLOCK</button>
-          <button onClick={() => setScope('all')} className={scope === 'all' ? 'pill active' : 'pill'}>ALL TIME</button>
-          {scope === 'block' && activeBlock && (
-            <div style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 6 }}>
-              {activeBlock.name} · {activeBlock.startDate} → {activeBlock.endDate || 'now'}
+        {/* Date range toggle */}
+        <div className="row gap-2" style={{ flexWrap: 'wrap' }}>
+          {[
+            { id: '7d',  label: '7 DAYS' },
+            { id: '30d', label: '30 DAYS' },
+            { id: '90d', label: '90 DAYS' },
+            { id: 'all', label: 'ALL TIME' },
+          ].map(opt => (
+            <button key={opt.id} onClick={() => setRange(opt.id)}
+              className={range === opt.id ? 'pill active' : 'pill'}>{opt.label}</button>
+          ))}
+        </div>
+
+        {/* 1. Beach body progress */}
+        <div className="card">
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
+            <Icon name="trendUp" size={16} color="var(--accent)" />
+            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Beach body progress</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>target {TARGET_WEIGHT_KG}kg</span>
+          </div>
+          {bodyStats ? (
+            <div>
+              <div className="row gap-3" style={{ padding: 14, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div>
+                  <div className="hdr-eyebrow">CURRENT</div>
+                  <div className="mono" style={{ fontSize: 28, fontWeight: 900, color: 'var(--text)', lineHeight: 1.1 }}>{bodyStats.current.toFixed(1)}<span style={{ fontSize: 14, color: 'var(--mute)' }}>kg</span></div>
+                </div>
+                <div>
+                  <div className="hdr-eyebrow">TO GO</div>
+                  <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: bodyStats.toGo > 0 ? 'var(--amber-text)' : 'var(--accent-text)' }}>
+                    {bodyStats.toGo > 0 ? '−' : '+'}{Math.abs(bodyStats.toGo).toFixed(1)}<span style={{ fontSize: 11, color: 'var(--mute)' }}>kg</span>
+                  </div>
+                </div>
+                <div>
+                  <div className="hdr-eyebrow">WEEKLY AVG</div>
+                  <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: bodyStats.weeklyRate == null ? 'var(--mute)' : (bodyStats.weeklyRate < 0 ? 'var(--accent-text)' : 'var(--amber-text)') }}>
+                    {bodyStats.weeklyRate == null
+                      ? '—'
+                      : `${bodyStats.weeklyRate > 0 ? '+' : ''}${bodyStats.weeklyRate.toFixed(2)}`
+                    }<span style={{ fontSize: 11, color: 'var(--mute)' }}>kg/wk</span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ padding: 8 }}>
+                <LineChart
+                  data={weightSeries}
+                  unit="kg"
+                  decimals={1}
+                  height={140}
+                  color="var(--accent)"
+                  fillColor="rgba(163,230,53,0.06)"
+                  referenceLines={[{ y: TARGET_WEIGHT_KG, color: 'var(--amber)', label: `target ${TARGET_WEIGHT_KG}kg` }]}
+                />
+              </div>
+            </div>
+          ) : (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--mute)', fontSize: 13 }}>
+              Log weight on the Body tab to track progress.
             </div>
           )}
         </div>
 
-        {/* top counts */}
-        <div className="grid-2">
-          <div className="stat-card">
-            <div className="stat-eyebrow">SESSIONS</div>
-            <div className="stat-val">{scopedSessions.length}</div>
+        {/* 2. Calendar grid (last 30 days) */}
+        <div className="card">
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
+            <Icon name="calendar" size={16} />
+            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Last 30 days</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>tap a day to open it</span>
           </div>
-          <div className="stat-card">
-            <div className="stat-eyebrow">EXERCISES TRACKED</div>
-            <div className="stat-val">{progressionList.length}</div>
+          <div style={{ padding: 12 }}>
+            <div className="cal-grid">
+              {calendarCells.map(cell => (
+                cell.empty
+                  ? <div key={cell.key} className="cal-cell cal-empty" />
+                  : (
+                    <button key={cell.key} className={`cal-cell cal-${cell.color}`}
+                      onClick={() => onJumpToDate?.(cell.date)} title={cell.date}>
+                      {cell.dayNum}
+                    </button>
+                  )
+              ))}
+            </div>
+            <div className="row gap-3" style={{ marginTop: 10, fontSize: 10, color: 'var(--mute)', flexWrap: 'wrap' }}>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-lime" />WORKOUT</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-partial" />IN PROGRESS</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-blue" />REST DAY</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-gray" />EMPTY</span>
+            </div>
           </div>
         </div>
 
-        {/* volume by body part */}
+        {/* 3. Volume vs target */}
         <div className="card">
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="barChart" size={16} />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Volume by body part</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)' }}>· this block</span>
+            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Volume vs target</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>sets/wk · vs program</span>
           </div>
           <div style={{ padding: 14 }}>
-            {volumeByBodyPart.length === 0 ? (
-              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No volume logged yet in this block.</div>
+            {volumeRows.every(r => r.weekly === 0) ? (
+              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No working sets logged in this window.</div>
             ) : (
               <div className="col gap-2">
-                {volumeByBodyPart.map(r => (
-                  <BarRow key={r.bp} label={r.bp.toUpperCase()} value={r.sets} max={volumeMax} suffix=" sets" />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* effort distribution */}
-        <div className="card">
-          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
-            <Icon name="activity" size={16} />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Effort distribution</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)' }}>· this block</span>
-          </div>
-          <div style={{ padding: 14 }}>
-            {effortDist.total === 0 ? (
-              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No working sets logged yet.</div>
-            ) : (
-              <div className="col gap-2">
-                {EFFORT_LEVELS.map(e => {
-                  const count = effortDist.counts[e.id] || 0;
-                  const pct = Math.round((count / effortDist.total) * 100);
-                  const colorVar = e.cls === 'fail' ? 'var(--red)'
-                                 : e.cls === 'limit' ? 'var(--amber)'
-                                 : e.cls === 'good' ? 'var(--accent)' : 'var(--blue)';
-                  return <BarRow key={e.id} label={`${e.label} (${pct}%)`} value={count} max={effortDist.total} color={colorVar} suffix=" sets" />;
+                {volumeRows.map(r => {
+                  const color = r.pct >= 1 ? 'var(--accent)' : r.pct >= 0.7 ? 'var(--amber)' : 'var(--red)';
+                  const pctLabel = `${Math.round(r.pct * 100)}%`;
+                  return (
+                    <div key={r.bp} className="col gap-1" style={{ paddingBottom: 4 }}>
+                      <div className="row between" style={{ fontSize: 11 }}>
+                        <span style={{ color: 'var(--dim)' }}>{r.bp.toUpperCase()}</span>
+                        <span className="mono">
+                          <span style={{ color: 'var(--text)' }}>{r.weekly.toFixed(1)}</span>
+                          <span style={{ color: 'var(--mute)' }}>/{r.target}</span>
+                          <span style={{ color: 'var(--mute)' }}> sets/wk · </span>
+                          <span style={{ color }}>{pctLabel}</span>
+                        </span>
+                      </div>
+                      <div style={{ height: 6, background: 'var(--card)', borderRadius: 999, overflow: 'hidden', position: 'relative' }}>
+                        <div style={{ width: `${Math.min(100, r.pct * 100)}%`, height: '100%', background: color, transition: 'width 0.25s ease' }} />
+                      </div>
+                    </div>
+                  );
                 })}
-                <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 6 }}>
-                  Aim for the bulk of sets to land in GOOD. Heavy EASY % suggests under-loading; heavy FAIL % suggests too aggressive.
+                <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 6 }}>
+                  Green ≥ target · Amber 70–99% · Red &lt; 70%
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* energy balance */}
-        <div className="card">
-          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
-            <Icon name="heart" size={16} color="var(--red-text)" />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Energy balance</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)' }}>· eaten − burned</span>
-          </div>
-          <div style={{ padding: 8 }}>
-            <LineChart data={energyBalance} unit=" kcal" decimals={0} color="var(--amber)" fillColor="rgba(251,191,36,0.08)"
-              emptyMessage="Log Daily check-ins on Profile with kcal eaten + burned to see balance." />
-          </div>
-        </div>
-
-        {/* session intensity */}
-        <div className="card">
-          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
-            <Icon name="heart" size={16} color="var(--red-text)" />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Session intensity</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)' }}>· Garmin</span>
-          </div>
-          <div className="grid-2" style={{ padding: 8, gap: 6 }}>
-            <div>
-              <div className="label" style={{ marginLeft: 6 }}>Avg HR</div>
-              <LineChart data={hrSeries} unit=" bpm" decimals={0} color="var(--red)" emptyMessage="No Garmin HR logged." />
-            </div>
-            <div>
-              <div className="label" style={{ marginLeft: 6 }}>Duration</div>
-              <LineChart data={durSeries} unit=" min" decimals={0} color="var(--blue)" emptyMessage="No durations logged." />
-            </div>
-          </div>
-        </div>
-
-        {/* rest discipline */}
-        <div className="card">
-          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
-            <Icon name="alertTriangle" size={16} color={rushed.length ? 'var(--amber-text)' : 'var(--mute)'} />
-            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Rest discipline</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)' }}>· ≥12 sets, &lt; 2 min avg = "rushed"</span>
-          </div>
-          <div style={{ padding: 14 }}>
-            {rushed.length === 0 ? (
-              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No rushed sessions flagged.</div>
-            ) : (
-              <div className="col gap-2">
-                {rushed.map(r => (
-                  <div key={r.date} className="row between mono" style={{ fontSize: 12, padding: '6px 0' }}>
-                    <span style={{ color: 'var(--text)' }}>{r.date} ({r.day?.toUpperCase()})</span>
-                    <span style={{ color: 'var(--amber-text)' }}>
-                      {r.duration} min for {r.setCount} sets · target {r.expected}+
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* per-exercise progression — collapsible per exercise */}
+        {/* 4. Per-exercise progression — collapsible with trend arrow */}
         <div className="card">
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="trendUp" size={16} />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Per-exercise progression</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>tap to expand</span>
           </div>
           {progressionList.length === 0 ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--mute)', fontSize: 13 }}>Log some sessions first to see progress.</div>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--mute)', fontSize: 13 }}>No history in this window.</div>
           ) : (
             <div>
               {progressionList.map(({ exercise, history }, idx) => {
                 const isExpanded = !!expandedRows[exercise.id];
+                const trend = trendFor(history);
+                const trendGlyph = trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→';
+                const trendColor = trend === 'up' ? 'var(--accent-text)' : trend === 'down' ? 'var(--red-text)' : 'var(--mute)';
                 const series = history.map(h => ({ x: h.date, y: h.sets?.[0]?.weight ?? 0 }));
                 const unit = exercise.loadType === 'plate' ? 'kg/s' : 'kg';
                 return (
                   <div key={exercise.id} style={{ borderTop: idx === 0 ? 'none' : '1px solid var(--border-soft)' }}>
-                    <button
-                      onClick={() => toggleRow(exercise.id)}
-                      style={{ width: '100%', padding: 12, background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
-                    >
+                    <button onClick={() => toggleRow(exercise.id)}
+                      style={{ width: '100%', padding: 12, background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}>
                       <div className="row gap-2" style={{ alignItems: 'center' }}>
                         <span className="code-tag">{exercise.code}</span>
                         <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 0 }} className="truncate">{exercise.name}</span>
-                        <span style={{ color: 'var(--mute)', fontSize: 11 }}>{history.length} entr{history.length === 1 ? 'y' : 'ies'}</span>
+                        <span className="mono" style={{ color: trendColor, fontSize: 16, fontWeight: 800, width: 18, textAlign: 'center' }}>{trendGlyph}</span>
+                        <span style={{ color: 'var(--mute)', fontSize: 11 }}>{history.length}</span>
                         <span style={{ color: 'var(--mute)' }}><Icon name={isExpanded ? 'chevronUp' : 'chevronDown'} size={14} /></span>
                       </div>
                     </button>
@@ -338,23 +407,60 @@
           )}
         </div>
 
-        {/* rest days surface */}
-        {recentRestDays.length > 0 && (
+        {/* 5. Effort distribution */}
+        <div className="card">
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
+            <Icon name="activity" size={16} />
+            <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Effort distribution</span>
+          </div>
+          <div style={{ padding: 14 }}>
+            {effortDist.total === 0 ? (
+              <div style={{ color: 'var(--mute)', fontSize: 12, textAlign: 'center', padding: 8 }}>No working sets logged in this window.</div>
+            ) : (
+              <div className="col gap-2">
+                {EFFORT_LEVELS.map(e => {
+                  const count = effortDist.counts[e.id] || 0;
+                  const pct = effortDist.total > 0 ? Math.round((count / effortDist.total) * 100) : 0;
+                  const barColor = e.cls === 'fail' ? 'var(--red)'
+                                 : e.cls === 'limit' ? 'var(--amber)'
+                                 : e.cls === 'good' ? 'var(--accent)' : 'var(--blue)';
+                  return (
+                    <div key={e.id} className="col gap-1" style={{ paddingBottom: 4 }}>
+                      <div className="row between" style={{ fontSize: 11 }}>
+                        <span style={{ color: 'var(--dim)' }}>{e.label} ({pct}%)</span>
+                        <span className="mono" style={{ color: 'var(--text)' }}>{count} sets</span>
+                      </div>
+                      <div style={{ height: 6, background: 'var(--card)', borderRadius: 999, overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: barColor, transition: 'width 0.25s ease' }} />
+                      </div>
+                    </div>
+                  );
+                })}
+                <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 6, lineHeight: 1.5 }}>
+                  Aim for the bulk in GOOD. Heavy EASY = under-loading. Heavy FAIL = too aggressive.
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 6. Session intensity — auto-shown once 3+ Garmin sessions exist */}
+        {showIntensity && (
           <div className="card">
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
-              <Icon name="coffee" size={16} />
-              <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Rest days logged</span>
+              <Icon name="heart" size={16} color="var(--red-text)" />
+              <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Session intensity</span>
+              <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>{garminSessions.length} Garmin sessions</span>
             </div>
-            <div style={{ padding: 8 }} className="col gap-1">
-              {recentRestDays.map((r, i) => (
-                <div key={i} className="row between mono" style={{ fontSize: 11, padding: '6px 8px' }}>
-                  <span style={{ color: 'var(--mute)' }}>{r.date}</span>
-                  <span style={{ color: 'var(--dim)' }}>
-                    {r.activity} · {r.duration || 0}min · {r.steps || 0} steps
-                    {r.homeRoutine ? ' · ✓home' : ''}
-                  </span>
-                </div>
-              ))}
+            <div className="grid-2" style={{ padding: 8, gap: 6 }}>
+              <div>
+                <div className="label" style={{ marginLeft: 6 }}>Avg HR</div>
+                <LineChart data={hrSeries} unit=" bpm" decimals={0} color="var(--red)" emptyMessage="No HR logged." />
+              </div>
+              <div>
+                <div className="label" style={{ marginLeft: 6 }}>Duration</div>
+                <LineChart data={durSeries} unit=" min" decimals={0} color="var(--blue)" emptyMessage="No durations." />
+              </div>
             </div>
           </div>
         )}
