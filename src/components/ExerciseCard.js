@@ -49,7 +49,7 @@
     const toggle = () => setExpanded(v => !v);
 
     return (
-      <div className={`card${isDone ? ' card-done' : ''}${replacement ? ' card-replaced' : ''}`}>
+      <div className={`card${isDone ? ' card-done' : ''}${expanded ? ' card-expanded' : ''}${replacement ? ' card-replaced' : ''}`}>
         {/* Header is a div+role=button so the inline REPLACE control can be a
             real nested <button> without violating HTML nesting rules. */}
         <div

@@ -72,7 +72,17 @@ input { font-family: inherit; }
   overflow: hidden;
 }
 .card-pad { padding: 16px; }
-.card-done { border-color: var(--accent-border); background: rgba(163,230,53,0.05); }
+/* Completed exercise: neutral muted border. Check icon on .ex-num.done
+   carries the "this is done" signal; the card itself recedes. */
+.card-done { border-color: var(--border-soft); background: rgba(255,255,255,0.01); }
+/* Currently expanded exercise card: bright lime border + slight tint so it
+   visually pops out of the collapsed stack. Sits AFTER .card-done so an
+   expanded-completed card still shows the lime state. */
+.card-expanded {
+  border-color: var(--accent-border);
+  background: rgba(163,230,53,0.05);
+  box-shadow: 0 1px 0 rgba(163,230,53,0.15);
+}
 
 .btn { border: none; border-radius: 10px; font-weight: 700; letter-spacing: 0.05em; transition: transform 0.08s ease, background 0.15s ease; }
 .btn:active { transform: scale(0.97); }
@@ -207,7 +217,13 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   border: 1px solid var(--border);
   background: rgba(26,26,26,0.5);
 }
-.set-row.editing { border-color: var(--accent-border); background: rgba(163,230,53,0.04); }
+/* Working set currently being edited — bright lime fill so the active field
+   is unmistakable. Stronger than the card-expanded tint that contains it. */
+.set-row.editing {
+  border-color: var(--accent);
+  background: rgba(163,230,53,0.14);
+  box-shadow: 0 0 0 2px rgba(163,230,53,0.18);
+}
 .set-row.eff-easy { border-color: var(--blue-border); background: var(--blue-dim); }
 .set-row.eff-good { border-color: var(--accent-border); background: var(--accent-dim); }
 .set-row.eff-limit { border-color: var(--amber-border); background: var(--amber-dim); }
