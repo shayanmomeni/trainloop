@@ -986,6 +986,7 @@
     const [editing, setEditing] = useState(null);
     const [drillingInto, setDrillingInto] = useState(null);
     const [viewingPhases, setViewingPhases] = useState(false);
+    const [managingPlans, setManagingPlans] = useState(false);
 
     const blocks = useMemo(() => listBlocks(data).slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')), [data.blocks]);
     const active = useMemo(() => getActiveBlock(data), [data.blocks]);
@@ -1091,10 +1092,30 @@
           </div>
         )}
 
-        {/* Workout plans library — kept inline below the phase content for now.
-            Commit 5 hides this behind a "Manage workout plans →" link. */}
-        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 12 }}>
-          <ProgramsSection data={data} onUpdate={onUpdate} />
+        {/* Workout plans library — hidden behind a text link. Most users
+            never tap this; the new-phase modal handles plan import inline
+            via progressive disclosure. */}
+        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}>
+          {!managingPlans ? (
+            <button
+              onClick={() => setManagingPlans(true)}
+              className="small-link"
+              style={{ fontSize: 13, color: 'var(--dim)', textAlign: 'left', padding: '4px 0' }}
+            >
+              Manage workout plans →
+            </button>
+          ) : (
+            <div className="col gap-3">
+              <button
+                onClick={() => setManagingPlans(false)}
+                className="small-link"
+                style={{ fontSize: 13, color: 'var(--dim)', alignSelf: 'flex-start', padding: '4px 0' }}
+              >
+                ← Hide workout plans
+              </button>
+              <ProgramsSection data={data} onUpdate={onUpdate} />
+            </div>
+          )}
         </div>
 
         <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} onUpdate={onUpdate} />
