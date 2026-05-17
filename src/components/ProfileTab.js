@@ -449,7 +449,7 @@
     );
   }
 
-  function BlockEditModal({ open, onClose, initial, onSave, onEnd, onDelete, data }) {
+  function BlockEditModal({ open, onClose, initial, onSave, onEnd, onDelete, data, onUpdate }) {
     const [name, setName] = useState('');
     const [phase, setPhase] = useState('cut');
     const [startDate, setStartDate] = useState(isoDate());
@@ -458,6 +458,12 @@
     const [notes, setNotes] = useState('');
     const [programRef, setProgramRef] = useState(BUILTIN_PROGRAM_ID);
     const [deleteStep, setDeleteStep] = useState(0);
+    // Progressive disclosure for the workout-plan picker — most users keep
+    // the built-in. The dropdown + JSON-import path are hidden until asked for.
+    const [planExpanded, setPlanExpanded] = useState(false);
+    const [importingPlan, setImportingPlan] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importErr, setImportErr] = useState('');
     useEffect(() => {
       if (!open) return;
       const b = initial || {};
@@ -469,10 +475,15 @@
       setNotes(b.notes || '');
       setProgramRef(b.programRef || BUILTIN_PROGRAM_ID);
       setDeleteStep(0);
+      setPlanExpanded(false);
+      setImportingPlan(false);
+      setImportText('');
+      setImportErr('');
     }, [open, initial]);
     if (!open) return null;
     const isEdit = !!initial;
     const availablePrograms = listAllPrograms(data || {});
+    const currentPlan = availablePrograms.find(p => p.id === programRef) || availablePrograms[0];
     const trimmedName = name.trim();
     const canSave = trimmedName.length > 0;
     const save = () => {
@@ -487,60 +498,134 @@
       onSave(next);
       onClose();
     };
+    const doImportPlan = () => {
+      setImportErr('');
+      try {
+        const parsed = JSON.parse(importText);
+        validateProgramJSON(parsed);
+        const id = `prog_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const nextPlan = {
+          id, name: parsed.name, description: parsed.description || '', days: parsed.days,
+        };
+        onUpdate?.(prev => ({ ...prev, programs: { ...(prev.programs || {}), [id]: nextPlan } }));
+        setProgramRef(id);                    // auto-select the just-imported plan
+        setImportingPlan(false);
+        setImportText('');
+      } catch (e) {
+        setImportErr(e.message || 'Parse failed');
+      }
+    };
     return (
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
-          <div className="row between" style={{ marginBottom: 14 }}>
+          <div className="row between" style={{ marginBottom: 16 }}>
             <h2>{isEdit ? 'Edit phase' : 'New phase'}</h2>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
-          <div className="col gap-3">
+
+          {/* Single-screen form, top to bottom. Whitespace separates groups. */}
+          <div className="col gap-4">
+
+            {/* 1. Name — required, autofocus */}
             <div>
-              <div className="label">Name <span style={{ color: 'var(--red-text)', textTransform: 'none', letterSpacing: 0 }}>·</span> required</div>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="text-input" placeholder="Beach Body Cut v3" />
-              {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Name can't be empty.</div>}
+              <div className="label">Name</div>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoFocus className="text-input" placeholder="e.g. Beach Body Cut v3" style={{ minHeight: 44 }} />
+              {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Required — pick a name that describes this block.</div>}
             </div>
-            <div>
-              <div className="label">Workout plan <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· which workouts this phase uses</span></div>
-              <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input">
-                {availablePrograms.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
-                ))}
-              </select>
-            </div>
+
+            {/* 2. Goal type — chip row, default Cut */}
             <div>
               <div className="label">Goal type</div>
               <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                 {['cut', 'maintenance', 'bulk', 'recomp', 'strength', 'hypertrophy'].map(p => (
-                  <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'}>{p.toUpperCase()}</button>
+                  <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'} style={{ minHeight: 44 }}>{p.toUpperCase()}</button>
                 ))}
               </div>
             </div>
+
+            {/* 3. Workout plan — default shows current pick; expand link reveals
+                 dropdown + JSON import. Progressive disclosure. */}
+            <div>
+              <div className="label">Workout plan</div>
+              {!planExpanded ? (
+                <div className="col gap-2">
+                  <div style={{ padding: '12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14 }}>
+                    <div style={{ fontWeight: 700 }}>{currentPlan?.name}{currentPlan?.builtin ? ' (built-in)' : ''}</div>
+                    {currentPlan?.description && (
+                      <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{currentPlan.description}</div>
+                    )}
+                  </div>
+                  <button onClick={() => setPlanExpanded(true)} className="small-link" style={{ alignSelf: 'flex-start', fontSize: 12 }}>
+                    Use a different plan →
+                  </button>
+                </div>
+              ) : (
+                <div className="col gap-2">
+                  <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input" style={{ minHeight: 44 }}>
+                    {availablePrograms.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
+                    ))}
+                  </select>
+                  {!importingPlan ? (
+                    <button onClick={() => setImportingPlan(true)} className="small-link" style={{ alignSelf: 'flex-start', fontSize: 12 }}>
+                      Import new plan (JSON) →
+                    </button>
+                  ) : (
+                    <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+                      <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+                        Paste plan JSON: <span className="mono">{'{"name":"...","days":{...}}'}</span>
+                      </div>
+                      <textarea
+                        value={importText}
+                        onChange={(e) => setImportText(e.target.value)}
+                        className="text-input"
+                        style={{ minHeight: 140, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}
+                        placeholder='{"name":"My Plan","days":{"saturday":{"exercises":[...]}}}'
+                      />
+                      {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {importErr}</div>}
+                      <div className="row gap-2">
+                        <button onClick={doImportPlan} className="btn btn-primary flex-1" style={{ padding: '10px', minHeight: 44 }}>Validate + save</button>
+                        <button onClick={() => { setImportingPlan(false); setImportText(''); setImportErr(''); }} className="btn btn-dark" style={{ padding: '10px 14px', minHeight: 44 }}>Cancel</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 4. Dates */}
             <div className="grid-2">
               <div>
                 <div className="label">Start date</div>
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="text-input" />
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="text-input" style={{ minHeight: 44 }} />
               </div>
               <div>
                 <div className="label">End date</div>
-                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" />
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" placeholder="ongoing" style={{ minHeight: 44 }} />
+                {!endDate && <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 2 }}>Leave blank for ongoing</div>}
               </div>
             </div>
+
+            {/* 5. Goal — text, with helper hint below */}
             <div>
               <div className="label">Goal</div>
-              <input type="text" value={goal} onChange={(e) => setGoal(e.target.value)} className="text-input" placeholder="75kg @ 12% BF" />
+              <input type="text" value={goal} onChange={(e) => setGoal(e.target.value)} className="text-input" placeholder="e.g., 75kg @ 12% BF" style={{ minHeight: 44 }} />
             </div>
+
+            {/* 6. Notes */}
             <div>
-              <div className="label">Notes</div>
-              <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="optional" />
+              <div className="label">Notes <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· optional</span></div>
+              <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" style={{ minHeight: 44 }} />
             </div>
           </div>
-          <div className="row gap-2" style={{ marginTop: 16 }}>
-            <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1" style={{ padding: '12px' }}>SAVE</button>
-            {isEdit && !initial.endDate && (
-              <button onClick={() => { onEnd(initial); onClose(); }} className="btn btn-dark" style={{ padding: '12px' }}>End now</button>
-            )}
-          </div>
+
+          {/* 7. Save — disabled until name. Single primary on the screen. */}
+          <button onClick={save} disabled={!canSave} className="btn btn-primary" style={{ width: '100%', marginTop: 18, padding: '14px', minHeight: 48 }}>
+            {isEdit ? 'Save changes' : 'Save phase'}
+          </button>
+          {isEdit && !initial.endDate && (
+            <button onClick={() => { onEnd(initial); onClose(); }} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>End this phase now</button>
+          )}
 
           {isEdit && (
             deleteStep === 0 ? (
@@ -1012,8 +1097,8 @@
           <ProgramsSection data={data} onUpdate={onUpdate} />
         </div>
 
-        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
-        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
+        <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} onUpdate={onUpdate} />
+        <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} onUpdate={onUpdate} />
         <BlockDrillModal
           open={!!drillingInto}
           onClose={() => setDrillingInto(null)}
