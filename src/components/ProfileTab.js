@@ -434,16 +434,18 @@
   // -- blocks -----------------------------------------------------------------
 
   function BlockCard({ block, summary, isActive, onTap }) {
+    const goalType = (block.phase || 'cut').toUpperCase();
     return (
       <button onClick={() => onTap(block)} className="card card-pad block-card" style={{ textAlign: 'left', width: '100%', border: isActive ? '1px solid var(--accent-border)' : undefined }}>
         <div className="row between">
-          <div>
-            <div className="row gap-2" style={{ marginBottom: 4 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="row gap-2" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: 'var(--text)', fontSize: 14 }}>{block.name}</span>
-              {isActive && <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>ACTIVE</span>}
+              <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType}</span>
+              {isActive && <span className="code-tag" style={{ color: 'var(--amber-text)', borderColor: 'var(--amber-border)' }}>ACTIVE</span>}
             </div>
             <div style={{ fontSize: 11, color: 'var(--mute)' }}>
-              {block.phase} · {block.startDate || '—'} → {block.endDate || 'ongoing'}
+              {block.startDate || '—'} → {block.endDate || 'ongoing'}
               {block.goal && ` · ${block.goal}`}
             </div>
           </div>
@@ -659,6 +661,7 @@
 
   function BlockDrillModal({ open, onClose, block, data, onSessionDelete, onEditBlock }) {
     if (!open || !block) return null;
+    const goalType = (block.phase || 'cut').toUpperCase();
     const sessions = Object.entries(data.sessions || {})
       .map(([k, v]) => ({ key: k, ...v }))
       .filter(s => s.blockId === block.id)
@@ -667,12 +670,15 @@
     return (
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
-          <div className="row between" style={{ marginBottom: 4 }}>
-            <h2 style={{ fontSize: 16 }}>{block.name}</h2>
+          <div className="row between" style={{ marginBottom: 6 }}>
+            <div className="row gap-2" style={{ alignItems: 'baseline', flexWrap: 'wrap', minWidth: 0, flex: 1 }}>
+              <h2 style={{ fontSize: 16 }}>{block.name}</h2>
+              <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType}</span>
+            </div>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
           <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
-            {block.phase} · {block.startDate || '—'} → {block.endDate || 'ongoing'}
+            {block.startDate || '—'} → {block.endDate || 'ongoing'}
             {block.goal && ` · ${block.goal}`}
           </div>
           <div className="grid-3" style={{ marginBottom: 12 }}>
