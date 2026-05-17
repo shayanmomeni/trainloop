@@ -659,9 +659,27 @@
     );
   }
 
-  function BlockDrillModal({ open, onClose, block, data, onSessionDelete, onEditBlock }) {
+  function BlockDrillModal({ open, onClose, block, data, onUpdate, onSessionDelete, onEditBlock }) {
+    const [pickingPlan, setPickingPlan] = useState(false);
+    const [pickedPlan, setPickedPlan] = useState(BUILTIN_PROGRAM_ID);
+    useEffect(() => {
+      if (!open || !block) return;
+      setPickingPlan(false);
+      setPickedPlan(block.programRef || BUILTIN_PROGRAM_ID);
+    }, [open, block?.id]);
     if (!open || !block) return null;
     const goalType = (block.phase || 'cut').toUpperCase();
+    const currentPlan = getProgramObjectById(data, block.programRef);
+    const availablePlans = listAllPrograms(data);
+    const applyPlanChange = () => {
+      if (pickedPlan && pickedPlan !== block.programRef) {
+        onUpdate?.(prev => ({
+          ...prev,
+          blocks: { ...prev.blocks, [block.id]: { ...(prev.blocks?.[block.id] || block), programRef: pickedPlan } },
+        }));
+      }
+      setPickingPlan(false);
+    };
     // Only training sessions with actual content count for the list — defense
     // against any future phantoms. Rest-day records always have content
     // (the form requires at least an activity to save).
@@ -693,6 +711,51 @@
             {block.startDate || '—'} → {block.endDate || 'ongoing'}
             {block.goal && ` · ${block.goal}`}
           </div>
+
+          {/* Workout plan, inline-editable. Shows up front so the user
+              doesn't have to hunt the Edit-phase modal to see or change it. */}
+          <div style={{ padding: '10px 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, marginBottom: 12 }}>
+            {!pickingPlan ? (
+              <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 10, color: 'var(--mute)', letterSpacing: '0.12em', fontWeight: 700 }}>WORKOUT PLAN</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginTop: 2 }} className="truncate">
+                    {currentPlan?.name || 'built-in'}{currentPlan?.builtin ? ' (built-in)' : ''}
+                  </div>
+                </div>
+                <button onClick={() => setPickingPlan(true)} className="small-link" style={{ fontSize: 12, color: 'var(--accent-text)', whiteSpace: 'nowrap' }}>
+                  change →
+                </button>
+              </div>
+            ) : (
+              <div className="col gap-2">
+                <div style={{ fontSize: 10, color: 'var(--mute)', letterSpacing: '0.12em', fontWeight: 700 }}>WORKOUT PLAN</div>
+                <select value={pickedPlan} onChange={(e) => setPickedPlan(e.target.value)} className="select-input" style={{ minHeight: 44 }}>
+                  {availablePlans.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
+                  ))}
+                </select>
+                <div className="row gap-2">
+                  <button
+                    onClick={applyPlanChange}
+                    disabled={!pickedPlan || pickedPlan === block.programRef}
+                    className="btn btn-primary flex-1"
+                    style={{ padding: '10px', fontSize: 12, fontWeight: 800, minHeight: 40 }}
+                  >
+                    Apply
+                  </button>
+                  <button
+                    onClick={() => { setPickingPlan(false); setPickedPlan(block.programRef || BUILTIN_PROGRAM_ID); }}
+                    className="btn btn-dark"
+                    style={{ padding: '10px 14px', fontSize: 12, minHeight: 40 }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="grid-3" style={{ marginBottom: 12 }}>
             <div className="stat-card"><div className="stat-eyebrow">SESSIONS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.sessions}</div></div>
             <div className="stat-card"><div className="stat-eyebrow">REST DAYS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.restDays}</div></div>
@@ -1241,6 +1304,7 @@
           onClose={() => setDrillingInto(null)}
           block={drillingInto}
           data={data}
+          onUpdate={onUpdate}
           onSessionDelete={deleteSession}
           onEditBlock={(b) => { setDrillingInto(null); setEditing(b); }}
         />
