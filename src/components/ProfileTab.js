@@ -5,7 +5,7 @@
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { useState, useEffect, useMemo, useRef } = React;
-  const { Icon, NumberStepper, EditDeleteSheet } = window.TL.components;
+  const { Icon, NumberStepper, EditDeleteSheet, MeasurementsTab } = window.TL.components;
   const { PROGRAM } = window.TL;
   const { isoDate } = window.TL.utils;
   const { HISTORY_CAP, HISTORY_WARN_AT, INITIAL_DATA } = window.TL.storage;
@@ -1019,7 +1019,7 @@
 
   function ProfileTab({ data, onUpdate }) {
     const [editingProfile, setEditingProfile] = useState(false);
-    const [sections, setSections] = useState({ daily: false, blocks: false, rest: false, dataCtl: false });
+    const [sections, setSections] = useState({ daily: false, measurements: false, blocks: false, rest: false, dataCtl: false });
     const toggleSection = (k) => setSections(s => ({ ...s, [k]: !s[k] }));
 
     const activeBlock = useMemo(() => getActiveBlock(data), [data.blocks]);
@@ -1064,6 +1064,14 @@
     const restCount = restSorted.length;
     const restSummary = restCount === 0 ? 'No rest days logged' : `${restCount} logged · last ${restSorted[0].date}`;
 
+    const measurementsSummary = useMemo(() => {
+      const all = Object.values(data.measurements || {})
+        .filter(m => m && typeof m.weightKg === 'number' && m.weightKg > 0 && typeof m.date === 'string')
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (all.length === 0) return 'No measurements yet';
+      return `${all.length} entr${all.length === 1 ? 'y' : 'ies'} · last ${all[0].date} · ${all[0].weightKg}kg`;
+    }, [data.measurements]);
+
     return (
       <div className="col gap-3">
         <IdentityCard profile={data.profile || {}} activeBlock={activeBlock} latest={latest} onEditProfile={() => setEditingProfile(true)} />
@@ -1071,6 +1079,10 @@
 
         <CollapsibleSection title="Daily check-in" summary={dailySummary} expanded={sections.daily} onToggle={() => toggleSection('daily')}>
           <DailyCheckIn data={data} onUpdate={onUpdate} />
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Measurements" summary={measurementsSummary} expanded={sections.measurements} onToggle={() => toggleSection('measurements')}>
+          {MeasurementsTab && <MeasurementsTab data={data} onUpdate={onUpdate} />}
         </CollapsibleSection>
 
         <CollapsibleSection title="Training blocks" summary={blocksSummary} expanded={sections.blocks} onToggle={() => toggleSection('blocks')}>
