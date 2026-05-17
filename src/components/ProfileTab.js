@@ -509,9 +509,9 @@
               </select>
             </div>
             <div>
-              <div className="label">Phase type</div>
+              <div className="label">Goal type</div>
               <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                {['cut', 'maintenance', 'bulk', 'recomp', 'strength'].map(p => (
+                {['cut', 'maintenance', 'bulk', 'recomp', 'strength', 'hypertrophy'].map(p => (
                   <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'}>{p.toUpperCase()}</button>
                 ))}
               </div>

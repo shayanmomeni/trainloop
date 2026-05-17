@@ -6,7 +6,7 @@
 //   exercise   — exercise definition from programs.js. Optional field:
 //                  progressionMode: 'linear' | 'reps_first' | 'hold' | 'auto'
 //                Default: 'reps_first' (conservative). 'hold' for bodyweight.
-//   context    — { phase: 'cut' | 'maintenance' | 'bulk' | 'recomp' | 'strength' }
+//   context    — { phase: 'cut' | 'maintenance' | 'bulk' | 'recomp' | 'strength' | 'hypertrophy' }
 //                phase defaults to 'cut' when omitted.
 //
 // Modes:
@@ -16,8 +16,8 @@
 //   reps_first  — conservative: bump weight only after TWO consecutive clean
 //                 sessions. The first clean session earns a "match it again" hold.
 //   auto        — resolves via phase:
-//                   bulk / strength → linear
-//                   cut / maintenance / recomp → reps_first
+//                   bulk / strength / hypertrophy → linear
+//                   cut / maintenance / recomp    → reps_first
 //
 // FAIL safety: any FAIL in the last session forces a −7.5% deload regardless
 // of mode or phase. Form integrity beats progression.
@@ -46,7 +46,7 @@
   }
 
   function autoModeForPhase(phase) {
-    if (phase === 'bulk' || phase === 'strength') return 'linear';
+    if (phase === 'bulk' || phase === 'strength' || phase === 'hypertrophy') return 'linear';
     return 'reps_first';
   }
 
