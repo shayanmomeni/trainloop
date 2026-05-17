@@ -487,7 +487,7 @@
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="row between" style={{ marginBottom: 14 }}>
-            <h2>{isEdit ? 'Edit block' : 'New block'}</h2>
+            <h2>{isEdit ? 'Edit phase' : 'New phase'}</h2>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
           <div className="col gap-3">
@@ -497,7 +497,15 @@
               {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Name can't be empty.</div>}
             </div>
             <div>
-              <div className="label">Phase</div>
+              <div className="label">Program <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· which workouts this phase uses</span></div>
+              <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input">
+                {availablePrograms.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <div className="label">Phase type</div>
               <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                 {['cut', 'maintenance', 'bulk', 'recomp', 'strength'].map(p => (
                   <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'}>{p.toUpperCase()}</button>
@@ -513,14 +521,6 @@
                 <div className="label">End date</div>
                 <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" />
               </div>
-            </div>
-            <div>
-              <div className="label">Program</div>
-              <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input">
-                {availablePrograms.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
-                ))}
-              </select>
             </div>
             <div>
               <div className="label">Goal</div>
@@ -542,7 +542,7 @@
             deleteStep === 0 ? (
               <button onClick={() => setDeleteStep(1)} className="btn btn-dark"
                 style={{ width: '100%', marginTop: 8, padding: '10px', color: 'var(--red-text)', borderColor: 'var(--red-border)', fontSize: 12 }}>
-                DELETE BLOCK
+                DELETE PHASE
               </button>
             ) : (
               <div className="col gap-2" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12, marginTop: 8 }}>
@@ -895,11 +895,11 @@
       <div className="col gap-3">
         <ProgramsSection data={data} onUpdate={onUpdate} />
         <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 12 }} className="row between">
-          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Blocks</span>
-          <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW BLOCK</button>
+          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Phases</span>
+          <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW PHASE</button>
         </div>
         {blocks.length === 0 ? (
-          <div style={{ fontSize: 12, color: 'var(--mute)' }}>No blocks yet. Create one to start tracking phases.</div>
+          <div style={{ fontSize: 12, color: 'var(--mute)' }}>No phases yet. Create one to start tracking progress.</div>
         ) : (
           <div className="col gap-2">
             {blocks.map(b => (
@@ -1072,11 +1072,15 @@
       return `Last logged ${all[0].date}`;
     }, [data.dailyMetrics, today]);
 
-    const blocksSummary = useMemo(() => {
-      const allBlocks = listBlocks(data);
-      if (allBlocks.length === 0) return 'No phases yet';
-      return `${allBlocks.length} phase${allBlocks.length === 1 ? '' : 's'}${activeBlock ? ` · ${activeBlock.name} active` : ''}`;
-    }, [data.blocks, activeBlock]);
+    const trainingSummary = useMemo(() => {
+      const blocksAll = listBlocks(data);
+      const programs = listAllPrograms(data);
+      const programPart = `${programs.length} program${programs.length === 1 ? '' : 's'}`;
+      const phasePart = blocksAll.length === 0
+        ? 'no phases'
+        : `${blocksAll.length} phase${blocksAll.length === 1 ? '' : 's'}${activeBlock ? ` · ${activeBlock.name}` : ''}`;
+      return `${programPart} · ${phasePart}`;
+    }, [data.blocks, data.programs, activeBlock]);
 
     const restSorted = useMemo(() => Object.values(data.restDays || {}).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [data.restDays]);
     const restCount = restSorted.length;
@@ -1103,7 +1107,7 @@
           {MeasurementsTab && <MeasurementsTab data={data} onUpdate={onUpdate} />}
         </CollapsibleSection>
 
-        <CollapsibleSection title="Training blocks" summary={blocksSummary} expanded={sections.blocks} onToggle={() => toggleSection('blocks')}>
+        <CollapsibleSection title="Training" summary={trainingSummary} expanded={sections.blocks} onToggle={() => toggleSection('blocks')}>
           <BlocksSection data={data} onUpdate={onUpdate} />
         </CollapsibleSection>
 
