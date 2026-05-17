@@ -852,10 +852,55 @@
     );
   }
 
+  // Big primary card at the top of the Training section. Leads with the
+  // active phase, makes the next action obvious in 2 seconds.
+  function ActivePhaseCard({ data, block, onViewPhases, onNewPhase, viewingPhases, onDrillIn }) {
+    const plan = getProgramObjectById(data, block.programRef);
+    const dayN = dayOfBlock(block);
+    const len = lengthOfBlock(block);
+    const goalType = block.phase || 'cut';
+    return (
+      <div className="card" style={{ padding: 16, borderColor: 'var(--accent-border)', background: 'rgba(163,230,53,0.05)', boxShadow: '0 1px 0 rgba(163,230,53,0.15)' }}>
+        <div className="hdr-eyebrow">Active phase</div>
+        <button onClick={() => onDrillIn?.(block)} style={{ width: '100%', background: 'transparent', border: 'none', textAlign: 'left', padding: 0, color: 'var(--text)', cursor: 'pointer' }}>
+          <div className="row gap-2" style={{ alignItems: 'baseline', marginTop: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text)' }}>{block.name}</span>
+            <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType.toUpperCase()}</span>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>
+            Day {dayN || 1}{len ? ` of ${len}` : ''}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 10, lineHeight: 1.5 }}>
+            <span style={{ color: 'var(--dim)' }}>Plan:</span> {plan?.name || 'built-in'}
+            {block.goal ? <><br/><span style={{ color: 'var(--dim)' }}>Goal:</span> {block.goal}</> : null}
+          </div>
+        </button>
+
+        <div className="row gap-2" style={{ marginTop: 14 }}>
+          <button
+            onClick={onViewPhases}
+            className="btn btn-dark"
+            style={{ flex: 1, padding: '12px', fontSize: 13, fontWeight: 700, minHeight: 44 }}
+          >
+            {viewingPhases ? 'Hide phases' : 'View phases'}
+          </button>
+          <button
+            onClick={onNewPhase}
+            className="btn btn-primary"
+            style={{ flex: 1, padding: '12px', fontSize: 13, fontWeight: 800, minHeight: 44 }}
+          >
+            + New phase
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function BlocksSection({ data, onUpdate }) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState(null);
     const [drillingInto, setDrillingInto] = useState(null);
+    const [viewingPhases, setViewingPhases] = useState(false);
 
     const blocks = useMemo(() => listBlocks(data).slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')), [data.blocks]);
     const active = useMemo(() => getActiveBlock(data), [data.blocks]);
@@ -897,15 +942,43 @@
 
     return (
       <div className="col gap-3">
-        <ProgramsSection data={data} onUpdate={onUpdate} />
-        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 12 }} className="row between">
-          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Phases</span>
-          <button onClick={() => setCreating(true)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 11 }}>+ NEW PHASE</button>
-        </div>
-        {blocks.length === 0 ? (
-          <div style={{ fontSize: 12, color: 'var(--mute)' }}>No phases yet. Create one to start tracking progress.</div>
+        {/* Active phase card — the primary visual element. Built first so the
+            user sees "where am I in training?" in 2 seconds. */}
+        {active ? (
+          <ActivePhaseCard
+            data={data}
+            block={active}
+            viewingPhases={viewingPhases}
+            onViewPhases={() => setViewingPhases(v => !v)}
+            onNewPhase={() => setCreating(true)}
+            onDrillIn={setDrillingInto}
+          />
+        ) : blocks.length === 0 ? (
+          // Empty hint kept simple here; commit 6 will replace with a proper
+          // onboarding CTA.
+          <div className="card card-pad" style={{ textAlign: 'center', color: 'var(--mute)', fontSize: 13, padding: 28 }}>
+            No phases yet.
+            <div style={{ marginTop: 12 }}>
+              <button onClick={() => setCreating(true)} className="btn btn-primary" style={{ padding: '12px 18px', minHeight: 44 }}>+ New phase</button>
+            </div>
+          </div>
         ) : (
+          // Blocks exist but none active — show the list inline.
           <div className="col gap-2">
+            <div className="row between">
+              <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Phases</span>
+              <button onClick={() => setCreating(true)} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 12, minHeight: 36 }}>+ New phase</button>
+            </div>
+            {blocks.map(b => (
+              <BlockCard key={b.id} block={b} summary={summarizeBlock(data, b.id)} isActive={active?.id === b.id} onTap={setDrillingInto} />
+            ))}
+          </div>
+        )}
+
+        {/* All phases list — revealed via "View phases" toggle on the active card. */}
+        {viewingPhases && active && blocks.length > 0 && (
+          <div className="col gap-2" style={{ paddingTop: 6 }}>
+            <div className="hdr-eyebrow">All phases</div>
             {blocks.map(b => (
               <BlockCard key={b.id} block={b} summary={summarizeBlock(data, b.id)} isActive={active?.id === b.id} onTap={setDrillingInto} />
             ))}
@@ -932,6 +1005,12 @@
             ))}
           </div>
         )}
+
+        {/* Workout plans library — kept inline below the phase content for now.
+            Commit 5 hides this behind a "Manage workout plans →" link. */}
+        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 12 }}>
+          <ProgramsSection data={data} onUpdate={onUpdate} />
+        </div>
 
         <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
         <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} />
