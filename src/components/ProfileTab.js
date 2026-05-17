@@ -77,13 +77,17 @@
     ].filter(Boolean).join(' · ');
     return (
       <div className="card card-pad">
-        <div className="row between">
+        <div className="row between" style={{ alignItems: 'flex-start' }}>
           <div className="flex-1">
             <div className="hdr-eyebrow">PROFILE</div>
             <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: 'var(--text)' }}>{profile.name || 'You'}</div>
-            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>{profileBits || 'Tap edit to add age / height'}</div>
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>{profileBits || 'Add age and height →'}</div>
           </div>
-          <button onClick={onEditProfile} className="btn-icon"><Icon name="edit" size={16} /></button>
+          <button onClick={onEditProfile} className="btn btn-dark row gap-1"
+            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', alignItems: 'center' }}>
+            <Icon name="edit" size={12} />
+            EDIT
+          </button>
         </div>
         {activeBlock && (
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
