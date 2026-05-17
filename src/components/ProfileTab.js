@@ -215,9 +215,18 @@
     const [importOpen, setImportOpen] = useState(false);
     const [importText, setImportText] = useState('');
     const [importErr, setImportErr] = useState('');
+    // After a successful parse, `imported` stays true until the user confirms
+    // SAVE — that's the visual "review" cue (small chip near the date eyebrow).
+    const [imported, setImported] = useState(false);
     // Skip the existing→form sync that runs after an import (otherwise the
     // entry already on file for that date would clobber the just-parsed values).
     const justImported = useRef(false);
+
+    // Editing formDate manually (jumping to TODAY, picking another date later)
+    // clears the imported flag — user is no longer reviewing the import.
+    useEffect(() => {
+      if (!justImported.current) setImported(false);
+    }, [formDate]);
 
     useEffect(() => {
       if (justImported.current) {
@@ -246,6 +255,7 @@
       const entry = { date: formDate, activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes };
       onUpdate(prev => ({ ...prev, dailyMetrics: { ...prev.dailyMetrics, [formDate]: entry } }));
       setSavedFlash(true);
+      setImported(false);                 // confirmation complete — drop the review chip
       setTimeout(() => setSavedFlash(false), 1500);
     };
 
@@ -276,6 +286,7 @@
         setSleepHours(toNum(parsed.sleepHours));
         setCaloriesEaten(toNum(parsed.caloriesEaten));
         setNotes(parsed.notes == null ? '' : String(parsed.notes));
+        setImported(true);                 // raise the review chip until save
         setImportOpen(false);
         setImportText('');
       } catch (e) {
@@ -292,13 +303,18 @@
     return (
       <div className="col gap-3">
         <div className="row between" style={{ alignItems: 'center' }}>
-          <div className="hdr-eyebrow row gap-2" style={{ alignItems: 'center' }}>
+          <div className="hdr-eyebrow row gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span>{formDate}</span>
             {formDate !== today && (
               <button onClick={() => setFormDate(today)} className="small-link"
                 style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-text)' }}>
                 ← TODAY
               </button>
+            )}
+            {imported && (
+              <span style={{ fontSize: 10, color: 'var(--accent-text)', fontWeight: 800, letterSpacing: '0.1em', border: '1px solid var(--accent-border)', borderRadius: 6, padding: '2px 6px', background: 'rgba(163,230,53,0.08)' }}>
+                ✓ IMPORTED FROM CLAUDE · REVIEW + SAVE
+              </span>
             )}
           </div>
           <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
@@ -375,9 +391,11 @@
           <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="how do you feel?" />
         </div>
         <button onClick={save} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
-          {savedFlash ? '✓ SAVED' : (existing
-            ? (formDate === today ? 'UPDATE TODAY' : `UPDATE ${formDate}`)
-            : (formDate === today ? 'SAVE TODAY' : `SAVE ${formDate}`))}
+          {savedFlash ? '✓ SAVED' : (imported
+            ? (formDate === today ? 'CONFIRM & SAVE TODAY' : `CONFIRM & SAVE ${formDate}`)
+            : (existing
+                ? (formDate === today ? 'UPDATE TODAY' : `UPDATE ${formDate}`)
+                : (formDate === today ? 'SAVE TODAY' : `SAVE ${formDate}`)))}
         </button>
 
         {recent.length > 0 && (
