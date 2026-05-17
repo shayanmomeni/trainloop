@@ -89,18 +89,25 @@
             EDIT
           </button>
         </div>
-        {activeBlock && (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
-            <div className="hdr-eyebrow">CURRENT BLOCK</div>
-            <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: 'var(--text)' }}>{activeBlock.name}</div>
-            <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>
-              {activeBlock.phase}
-              {activeBlock.startDate && ` · day ${dayOfBlock(activeBlock) || '—'}`}
-              {lengthOfBlock(activeBlock) && ` of ${lengthOfBlock(activeBlock)}`}
-              {activeBlock.goal && ` · goal: ${activeBlock.goal}`}
+        {activeBlock && (() => {
+          const dayN = dayOfBlock(activeBlock);
+          const goalType = activeBlock.phase || 'cut';
+          const goalTypeCapped = goalType.charAt(0).toUpperCase() + goalType.slice(1);
+          const parts = [activeBlock.name];
+          if (dayN) parts.push(`day ${dayN}`);
+          parts.push(goalTypeCapped);
+          return (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
+              <div className="hdr-eyebrow">Current phase</div>
+              <div style={{ fontSize: 13, marginTop: 4, color: 'var(--dim)' }}>
+                <span style={{ color: 'var(--text)', fontWeight: 700 }}>{parts.join(' · ')}</span>
+              </div>
+              {activeBlock.goal && (
+                <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{activeBlock.goal}</div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     );
   }
@@ -673,7 +680,7 @@
             <div className="stat-card"><div className="stat-eyebrow">REST DAYS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.restDays}</div></div>
             <div className="stat-card"><div className="stat-eyebrow">TOTAL SETS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.totalSets}</div></div>
           </div>
-          <button onClick={() => onEditBlock(block)} className="btn btn-dark" style={{ width: '100%', padding: '10px', fontSize: 12, marginBottom: 12 }}>EDIT BLOCK</button>
+          <button onClick={() => onEditBlock(block)} className="btn btn-dark" style={{ width: '100%', padding: '10px', fontSize: 12, marginBottom: 12 }}>Edit phase</button>
           <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>SESSIONS</div>
           {sessions.length === 0 ? (
             <div style={{ fontSize: 12, color: 'var(--mute)', padding: 8 }}>No sessions logged in this block yet.</div>
