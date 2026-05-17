@@ -383,7 +383,7 @@
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="barChart" size={16} />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>This week's volume</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>last 7 days · vs program target</span>
+            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>last 7 days · vs plan target</span>
           </div>
           <div style={{ padding: 14 }}>
             {totalSetsThisWeek === 0 ? (

@@ -501,7 +501,7 @@
               {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Name can't be empty.</div>}
             </div>
             <div>
-              <div className="label">Program <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· which workouts this phase uses</span></div>
+              <div className="label">Workout plan <span style={{ color: 'var(--mute)', textTransform: 'none', letterSpacing: 0 }}>· which workouts this phase uses</span></div>
               <select value={programRef} onChange={(e) => setProgramRef(e.target.value)} className="select-input">
                 {availablePrograms.map(p => (
                   <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
@@ -689,17 +689,17 @@
     return (
       <div className="col gap-2">
         <div className="row between">
-          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Programs</span>
+          <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Workout plans</span>
           <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
             style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
-            {importOpen ? 'CLOSE' : '+ IMPORT PROGRAM (JSON)'}
+            {importOpen ? 'CLOSE' : '+ IMPORT PLAN (JSON)'}
           </button>
         </div>
 
         {importOpen && (
           <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
             <div style={{ fontSize: 11, color: 'var(--dim)' }}>
-              Paste a program JSON. Required shape:
+              Paste a workout plan JSON. Required shape:
               <span className="mono"> {'{"name":"...","description":"...","days":{"saturday":{"code":"...","label":"...","title":"...","exercises":[{"id":"...","code":"...","name":"...","sets":4,"repsMin":6,"repsMax":10,"rest":"...","loadType":"stack|plate|dumbbell|bodyweight","bodyPart":"chest","progressionMode":"reps_first","warmup":true,"note":""}]}}}'}</span>
             </div>
             <textarea
@@ -707,7 +707,7 @@
               onChange={(e) => setImportText(e.target.value)}
               className="text-input"
               style={{ minHeight: 180, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}
-              placeholder='{"name":"My Program", "days":{...}}'
+              placeholder='{"name":"My Plan", "days":{...}}'
             />
             {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {importErr}</div>}
             <div className="row gap-2">
@@ -769,7 +769,7 @@
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="row between" style={{ marginBottom: 14 }}>
-            <h2>Edit program</h2>
+            <h2>Edit plan</h2>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
           <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
@@ -797,15 +797,15 @@
       <div className="modal-backdrop" onClick={onCancel}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="row between" style={{ marginBottom: 12 }}>
-            <h2>Delete program?</h2>
+            <h2>Delete plan?</h2>
             <button onClick={onCancel} className="close"><Icon name="x" size={18} /></button>
           </div>
           <div style={{ fontSize: 13, color: 'var(--dim)', marginBottom: 12 }}>
-            <strong style={{ color: 'var(--text)' }}>{program.name}</strong> will be removed. Any block still referencing it will fall back to the built-in program for future sessions; existing sessions stamped with this program keep working.
+            <strong style={{ color: 'var(--text)' }}>{program.name}</strong> will be removed. Any phase still referencing it will fall back to the built-in plan for future sessions; existing sessions stamped with this plan keep working.
           </div>
           <div className="row gap-2">
             <button onClick={onCancel} className="btn btn-dark flex-1" style={{ padding: '12px' }}>Cancel</button>
-            <button onClick={onConfirm} className="btn flex-1" style={{ padding: '12px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Delete program</button>
+            <button onClick={onConfirm} className="btn flex-1" style={{ padding: '12px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Delete plan</button>
           </div>
         </div>
       </div>
@@ -1079,7 +1079,7 @@
     const trainingSummary = useMemo(() => {
       const blocksAll = listBlocks(data);
       const programs = listAllPrograms(data);
-      const programPart = `${programs.length} program${programs.length === 1 ? '' : 's'}`;
+      const programPart = `${programs.length} plan${programs.length === 1 ? '' : 's'}`;
       const phasePart = blocksAll.length === 0
         ? 'no phases'
         : `${blocksAll.length} phase${blocksAll.length === 1 ? '' : 's'}${activeBlock ? ` · ${activeBlock.name}` : ''}`;
