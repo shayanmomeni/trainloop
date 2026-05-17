@@ -981,6 +981,29 @@
     );
   }
 
+  // Onboarding card shown when the user has zero phases. Single primary CTA;
+  // explanatory copy answers "what is a phase?" without making the user read
+  // a tooltip or jargon. Doesn't expose the plan library — that's noise for
+  // a brand-new user.
+  function FirstPhaseCTA({ onStart }) {
+    return (
+      <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+        <div className="hdr-eyebrow">Welcome</div>
+        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 8, color: 'var(--text)' }}>
+          Start your first phase
+        </div>
+        <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 12, lineHeight: 1.55, maxWidth: 320, margin: '12px auto 0' }}>
+          A phase is a multi-week training cycle with a goal type
+          (cut, bulk, hypertrophy…) and a workout plan. Trainloop tracks your
+          sets, weights, and progress against that plan.
+        </div>
+        <button onClick={onStart} className="btn btn-primary" style={{ marginTop: 20, padding: '14px 22px', fontSize: 14, fontWeight: 800, minHeight: 48 }}>
+          Start your first phase →
+        </button>
+      </div>
+    );
+  }
+
   function BlocksSection({ data, onUpdate }) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -1040,14 +1063,7 @@
             onDrillIn={setDrillingInto}
           />
         ) : blocks.length === 0 ? (
-          // Empty hint kept simple here; commit 6 will replace with a proper
-          // onboarding CTA.
-          <div className="card card-pad" style={{ textAlign: 'center', color: 'var(--mute)', fontSize: 13, padding: 28 }}>
-            No phases yet.
-            <div style={{ marginTop: 12 }}>
-              <button onClick={() => setCreating(true)} className="btn btn-primary" style={{ padding: '12px 18px', minHeight: 44 }}>+ New phase</button>
-            </div>
-          </div>
+          <FirstPhaseCTA onStart={() => setCreating(true)} />
         ) : (
           // Blocks exist but none active — show the list inline.
           <div className="col gap-2">
@@ -1092,31 +1108,32 @@
           </div>
         )}
 
-        {/* Workout plans library — hidden behind a text link. Most users
-            never tap this; the new-phase modal handles plan import inline
-            via progressive disclosure. */}
-        <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}>
-          {!managingPlans ? (
-            <button
-              onClick={() => setManagingPlans(true)}
-              className="small-link"
-              style={{ fontSize: 13, color: 'var(--dim)', textAlign: 'left', padding: '4px 0' }}
-            >
-              Manage workout plans →
-            </button>
-          ) : (
-            <div className="col gap-3">
+        {/* Workout plans library — hidden behind a text link. Suppressed
+            entirely while the user has no phases (brand-new onboarding state). */}
+        {blocks.length > 0 && (
+          <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: 14 }}>
+            {!managingPlans ? (
               <button
-                onClick={() => setManagingPlans(false)}
+                onClick={() => setManagingPlans(true)}
                 className="small-link"
-                style={{ fontSize: 13, color: 'var(--dim)', alignSelf: 'flex-start', padding: '4px 0' }}
+                style={{ fontSize: 13, color: 'var(--dim)', textAlign: 'left', padding: '4px 0' }}
               >
-                ← Hide workout plans
+                Manage workout plans →
               </button>
-              <ProgramsSection data={data} onUpdate={onUpdate} />
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="col gap-3">
+                <button
+                  onClick={() => setManagingPlans(false)}
+                  className="small-link"
+                  style={{ fontSize: 13, color: 'var(--dim)', alignSelf: 'flex-start', padding: '4px 0' }}
+                >
+                  ← Hide workout plans
+                </button>
+                <ProgramsSection data={data} onUpdate={onUpdate} />
+              </div>
+            )}
+          </div>
+        )}
 
         <BlockEditModal open={creating} onClose={() => setCreating(false)} initial={null} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} onUpdate={onUpdate} />
         <BlockEditModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSave={saveBlock} onEnd={endBlock} onDelete={deleteBlock} data={data} onUpdate={onUpdate} />
