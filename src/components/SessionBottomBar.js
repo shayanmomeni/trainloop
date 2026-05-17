@@ -1,6 +1,13 @@
 // Persistent session progress bar above the tab bar (shown only on Train tab,
 // non-rest days). Swaps the % readout for an "ADD GARMIN" button once all
 // target sets are logged.
+//
+// NOTE: This is the ONLY place the app renders a workout-elapsed value
+// (`{duration}min` in the TIME stat-mini). There is no floating top-of-page
+// timer. If you see "0:30" or similar near the iPhone status bar, that's
+// the iOS clock bleeding through `apple-mobile-web-app-status-bar-style:
+// black-translucent` — the safe-area-inset-top padding on .app handles the
+// overlap.
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
