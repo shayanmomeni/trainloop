@@ -837,7 +837,7 @@
         </div>
 
         <ProgramEditModal open={!!editing} initial={editing} onClose={() => setEditing(null)} onSave={saveEdited} />
-        <ProgramDeleteConfirm program={deleting} onCancel={() => setDeleting(null)} onConfirm={() => doDelete(deleting.id)} />
+        <ProgramDeleteConfirm program={deleting} data={data} onUpdate={onUpdate} onCancel={() => setDeleting(null)} onConfirm={() => doDelete(deleting.id)} />
       </div>
     );
   }
@@ -883,8 +883,39 @@
     );
   }
 
-  function ProgramDeleteConfirm({ program, onCancel, onConfirm }) {
+  function ProgramDeleteConfirm({ program, data, onUpdate, onCancel, onConfirm }) {
+    const usedBy = useMemo(() => {
+      if (!program) return [];
+      return Object.values(data?.blocks || {}).filter(b => b.programRef === program.id);
+    }, [data?.blocks, program?.id]);
+
+    const availablePlans = useMemo(() => {
+      if (!program) return [];
+      return listAllPrograms(data).filter(p => p.id !== program.id);
+    }, [data, program?.id]);
+
+    const [reassignTo, setReassignTo] = useState('');
+    useEffect(() => {
+      if (program) setReassignTo(availablePlans[0]?.id || BUILTIN_PROGRAM_ID);
+    }, [program?.id, availablePlans]);
+
     if (!program) return null;
+
+    const doConfirm = () => {
+      if (usedBy.length > 0 && reassignTo) {
+        // Reassign phases first, in the same update so the delete that
+        // follows doesn't observe orphaned blocks.
+        onUpdate?.(prev => {
+          const newBlocks = { ...(prev.blocks || {}) };
+          for (const b of usedBy) {
+            newBlocks[b.id] = { ...newBlocks[b.id], programRef: reassignTo };
+          }
+          return { ...prev, blocks: newBlocks };
+        });
+      }
+      onConfirm();
+    };
+
     return (
       <div className="modal-backdrop" onClick={onCancel}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -893,11 +924,34 @@
             <button onClick={onCancel} className="close"><Icon name="x" size={18} /></button>
           </div>
           <div style={{ fontSize: 13, color: 'var(--dim)', marginBottom: 12 }}>
-            <strong style={{ color: 'var(--text)' }}>{program.name}</strong> will be removed. Any phase still referencing it will fall back to the built-in plan for future sessions; existing sessions stamped with this plan keep working.
+            <strong style={{ color: 'var(--text)' }}>{program.name}</strong> will be removed. Existing sessions stamped with this plan stay readable; they're already self-contained.
           </div>
+
+          {usedBy.length > 0 && (
+            <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid var(--amber-border)', borderRadius: 10, padding: 12, marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--amber-text)', fontWeight: 800, marginBottom: 6 }}>
+                ⚠ {usedBy.length} phase{usedBy.length === 1 ? '' : 's'} use{usedBy.length === 1 ? 's' : ''} this plan
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--dim)', lineHeight: 1.5, marginBottom: 10 }}>
+                Pick a plan to reassign {usedBy.length === 1 ? 'it' : 'them'} to before deleting. The reassignment happens in the same step.
+              </div>
+              <ul style={{ margin: '0 0 10px 18px', padding: 0, fontSize: 12, color: 'var(--text)' }}>
+                {usedBy.map(b => <li key={b.id}>{b.name}</li>)}
+              </ul>
+              <div className="label">Reassign to</div>
+              <select value={reassignTo} onChange={(e) => setReassignTo(e.target.value)} className="select-input" style={{ minHeight: 44 }}>
+                {availablePlans.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="row gap-2">
-            <button onClick={onCancel} className="btn btn-dark flex-1" style={{ padding: '12px' }}>Cancel</button>
-            <button onClick={onConfirm} className="btn flex-1" style={{ padding: '12px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Delete plan</button>
+            <button onClick={onCancel} className="btn btn-dark flex-1" style={{ padding: '12px', minHeight: 44 }}>Cancel</button>
+            <button onClick={doConfirm} className="btn flex-1" style={{ padding: '12px', background: 'var(--red)', color: '#fff', fontWeight: 800, minHeight: 44 }}>
+              {usedBy.length > 0 ? 'Reassign + delete' : 'Delete plan'}
+            </button>
           </div>
         </div>
       </div>
