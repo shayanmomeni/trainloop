@@ -662,10 +662,22 @@
   function BlockDrillModal({ open, onClose, block, data, onSessionDelete, onEditBlock }) {
     if (!open || !block) return null;
     const goalType = (block.phase || 'cut').toUpperCase();
-    const sessions = Object.entries(data.sessions || {})
-      .map(([k, v]) => ({ key: k, ...v }))
-      .filter(s => s.blockId === block.id)
-      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    // Only training sessions with actual content count for the list — defense
+    // against any future phantoms. Rest-day records always have content
+    // (the form requires at least an activity to save).
+    const hasContent = (s) => {
+      if ((s.exercises || []).some(ex => (ex.sets || []).some(set => set))) return true;
+      if (s.garmin && (s.garmin.avgHr || s.garmin.duration || s.garmin.calories || s.garmin.notes)) return true;
+      if (s.completed) return true;
+      return false;
+    };
+    const trainingRows = Object.entries(data.sessions || {})
+      .map(([k, v]) => ({ key: k, kind: 'training', ...v }))
+      .filter(s => s.blockId === block.id && hasContent(s));
+    const restRows = Object.entries(data.restDays || {})
+      .map(([k, v]) => ({ key: k, kind: 'rest', ...v }))
+      .filter(r => r.blockId === block.id);
+    const entries = [...trainingRows, ...restRows].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const summary = summarizeBlock(data, block.id);
     return (
       <div className="modal-backdrop" onClick={onClose}>
@@ -687,14 +699,34 @@
             <div className="stat-card"><div className="stat-eyebrow">TOTAL SETS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.totalSets}</div></div>
           </div>
           <button onClick={() => onEditBlock(block)} className="btn btn-dark" style={{ width: '100%', padding: '10px', fontSize: 12, marginBottom: 12 }}>Edit phase</button>
-          <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>SESSIONS</div>
-          {sessions.length === 0 ? (
-            <div style={{ fontSize: 12, color: 'var(--mute)', padding: 8 }}>No sessions logged in this block yet.</div>
+          <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>Logged days</div>
+          {entries.length === 0 ? (
+            <div style={{ fontSize: 12, color: 'var(--mute)', padding: 8 }}>No sessions logged in this phase yet.</div>
           ) : (
             <div className="col gap-2">
-              {sessions.map(s => <SessionRow key={s.key} session={s} onDelete={() => onSessionDelete(s.key)} />)}
+              {entries.map(e => e.kind === 'rest'
+                ? <RestRow key={e.key} entry={e} />
+                : <SessionRow key={e.key} session={e} onDelete={() => onSessionDelete(e.key)} />
+              )}
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  function RestRow({ entry }) {
+    return (
+      <div className="card card-pad" style={{ padding: 12, opacity: 0.8 }}>
+        <div className="row between">
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{entry.date}</div>
+            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
+              {(entry.day || '').toUpperCase()} · rest{entry.activity ? ` · ${entry.activity}` : ''}{entry.duration ? ` · ${entry.duration}min` : ''}
+              {entry.homeRoutine ? ' · ✓home' : ''}
+            </div>
+          </div>
+          <Icon name="coffee" size={16} color="var(--mute)" />
         </div>
       </div>
     );

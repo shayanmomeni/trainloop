@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, cleanupUntitledBlocks, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
+  const { ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -56,7 +56,8 @@
       (async () => {
         const loaded = await loadAll();
         const migrated = ensureBlocksMigrated(loaded);
-        const cleaned = cleanupUntitledBlocks(migrated);
+        const titled = cleanupUntitledBlocks(migrated);
+        const cleaned = cleanupEmptySessions(titled);
         if (cancelled) return;
         setData(cleaned);
         if (cleaned !== loaded) saveAll(cleaned);
@@ -73,34 +74,36 @@
     const sessionKey = `${viewDate}:${day}`;
     const restKey = `${viewDate}:${day}`;
 
-    useEffect(() => {
-      // Auto-create only for today. Past/future dates need an explicit add
-      // action so the user doesn't litter storage with phantom empty sessions
-      // while just browsing.
-      if (!isToday) return;
-      if (!data || !programDay || programDay.isRest) return;
-      if (!data.sessions[sessionKey]) {
-        const activeBlock = getActiveBlock(data) || BUILTIN_BLOCK;
-        const programRef = activeBlock.programRef || BUILTIN_PROGRAM_ID;
-        const fresh = {
-          date: viewDate,
-          day,
-          blockId: activeBlock.id,
-          programRef,
-          startTime: Date.now(),
-          exercises: programDay.exercises.map(ex => ({
-            id: ex.id,
-            loadType: ex.loadType,
-            warmups: [null, null, null],
-            sets: Array(ex.sets).fill(null),
-          })),
-          garmin: null,
-        };
-        const next = { ...data, sessions: { ...data.sessions, [sessionKey]: fresh } };
-        setData(next);
-        saveAll(next);
-      }
-    }, [data, day, sessionKey, programDay, isToday, viewDate]);
+    // Sessions are now created LAZILY on first set/warm-up save (see
+    // makeFreshSession + handleSetSave/handleWarmupSave below). The previous
+    // auto-create useEffect produced phantoms when the user tapped a
+    // different day in the picker — each tap on a non-today weekday created
+    // an empty `${today}:${that_day}` session because it didn't already
+    // exist. Result: a drill-in could show 5 phantom rows for today's date
+    // with SUNDAY/MONDAY/WEDNESDAY/SATURDAY labels.
+    //
+    // Lazy creation keeps storage clean. The Train tab UI handles a null
+    // session: ExerciseCard renders empty/editable rows and SessionBottomBar
+    // simply doesn't render until first save.
+
+    function makeFreshSession(prev) {
+      const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
+      const programRef = activeBlock.programRef || BUILTIN_PROGRAM_ID;
+      return {
+        date: viewDate,
+        day,
+        blockId: activeBlock.id,
+        programRef,
+        startTime: Date.now(),
+        exercises: programDay.exercises.map(ex => ({
+          id: ex.id,
+          loadType: ex.loadType,
+          warmups: [null, null, null],
+          sets: Array(ex.sets).fill(null),
+        })),
+        garmin: null,
+      };
+    }
 
     // Date stepper: changing date auto-snaps the day picker to match that
     // date's day-of-week (user can still override afterwards).
@@ -170,7 +173,15 @@
 
     const handleSetSave = useCallback((exIdx, setIdx, setData) => {
       updateData(prev => {
-        const sess = prev.sessions[sessionKey];
+        // Lazy-create the session on the user's first real interaction.
+        let sess = prev.sessions[sessionKey];
+        let sessions = prev.sessions;
+        if (!sess) {
+          if (!programDay || programDay.isRest) return prev;
+          sess = makeFreshSession(prev);
+          sessions = { ...prev.sessions, [sessionKey]: sess };
+        }
+        prev = { ...prev, sessions };
         if (!sess) return prev;
         // Support out-of-bounds setIdx — once FINISH has compacted the array,
         // editable "ghost" slots beyond the stored length need to be writable.
@@ -211,7 +222,15 @@
 
     const handleWarmupSave = useCallback((exIdx, warmupIdx, wdata) => {
       updateData(prev => {
-        const sess = prev.sessions[sessionKey];
+        // Lazy-create the session on first interaction.
+        let sess = prev.sessions[sessionKey];
+        let sessions = prev.sessions;
+        if (!sess) {
+          if (!programDay || programDay.isRest) return prev;
+          sess = makeFreshSession(prev);
+          sessions = { ...prev.sessions, [sessionKey]: sess };
+        }
+        prev = { ...prev, sessions };
         if (!sess) return prev;
         const newExercises = sess.exercises.map((ex, i) =>
           i === exIdx ? { ...ex, warmups: ex.warmups.map((w, wi) => wi === warmupIdx ? wdata : w) } : ex

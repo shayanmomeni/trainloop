@@ -37,6 +37,30 @@
     return blocks.slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))[0] || null;
   }
 
+  // Idempotent cleanup: drops sessions that have no logged content. Older
+  // data may have phantoms from the day-picker auto-create flow before we
+  // switched to lazy creation. A session counts as "has content" if it has
+  // at least one logged set, garmin numbers/notes, OR completed=true (user
+  // explicitly finished it even with zero sets).
+  function cleanupEmptySessions(data) {
+    const sessions = data?.sessions || {};
+    const kept = {};
+    let mutated = false;
+    for (const [k, s] of Object.entries(sessions)) {
+      const hasSets = (s?.exercises || []).some(ex => (ex?.sets || []).some(set => set));
+      const g = s?.garmin;
+      const hasGarmin = !!(g && (g.avgHr || g.duration || g.calories || g.notes));
+      const isCompleted = !!s?.completed;
+      if (hasSets || hasGarmin || isCompleted) {
+        kept[k] = s;
+      } else {
+        mutated = true;
+      }
+    }
+    if (!mutated) return data;
+    return { ...data, sessions: kept };
+  }
+
   // Idempotent cleanup: drops blocks named "Untitled block" that have no
   // sessions or rest-days referencing their id. Older data may have these
   // from before name-validation was added.
@@ -223,7 +247,7 @@
   window.TL.blocks = {
     BUILTIN_BLOCK_ID, BUILTIN_BLOCK,
     BUILTIN_PROGRAM_ID,
-    listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupUntitledBlocks, summarizeBlock,
+    listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, summarizeBlock,
     dayOfBlock, lengthOfBlock,
     builtinProgramObject, getProgramObjectById, getProgramDaysById,
     getActiveProgramDays, listAllPrograms, programExerciseCount,
