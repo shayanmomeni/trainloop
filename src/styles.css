@@ -40,7 +40,14 @@ button { font-family: inherit; cursor: pointer; }
 input { font-family: inherit; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 
-.app { min-height: 100vh; padding-bottom: 140px; }
+.app {
+  min-height: 100vh;
+  padding-bottom: 140px;
+  /* On iPhones with notch / dynamic island, viewport-fit=cover extends the
+     WebView edge-to-edge. Without this padding the page header renders under
+     the (translucent) iOS status bar. */
+  padding-top: env(safe-area-inset-top);
+}
 .container { max-width: 640px; margin: 0 auto; padding: 16px; }
 .row { display: flex; align-items: center; }
 .col { display: flex; flex-direction: column; }
@@ -246,6 +253,7 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   background: var(--bg-deep);
   border-top: 1px solid var(--border);
   z-index: 40;
+  /* Lift above iOS home-indicator on devices with safe-area-inset-bottom. */
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -258,7 +266,9 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 
 /* Session bottom bar */
 .session-bar {
-  position: fixed; left: 0; right: 0; bottom: 60px;
+  position: fixed; left: 0; right: 0;
+  /* Sit flush above the tab bar, which itself includes safe-area-inset-bottom. */
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   background: rgba(33,33,33,0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
