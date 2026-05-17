@@ -32,6 +32,12 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Segoe UI", Roboto, sans-serif;
+  /* Mobile readability: base size 15px (was browser default ~16px but most
+     inline rules used 13/14px), default weight 500 so card/list body text
+     gets a slightly bolder cast. Headings keep their explicit 700/800/900
+     and remain unchanged. */
+  font-size: 15px;
+  font-weight: 500;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
