@@ -40,18 +40,19 @@
   // Idempotent cleanup: drops sessions that have no logged content. Older
   // data may have phantoms from the day-picker auto-create flow before we
   // switched to lazy creation. A session counts as "has content" if it has
-  // at least one logged set, garmin numbers/notes, OR completed=true (user
-  // explicitly finished it even with zero sets).
+  // at least one logged set OR warm-up, garmin numbers/notes, OR
+  // completed=true (user explicitly finished it even with zero sets).
   function cleanupEmptySessions(data) {
     const sessions = data?.sessions || {};
     const kept = {};
     let mutated = false;
     for (const [k, s] of Object.entries(sessions)) {
       const hasSets = (s?.exercises || []).some(ex => (ex?.sets || []).some(set => set));
+      const hasWarmups = (s?.exercises || []).some(ex => (ex?.warmups || []).some(w => w));
       const g = s?.garmin;
       const hasGarmin = !!(g && (g.avgHr || g.duration || g.calories || g.notes));
       const isCompleted = !!s?.completed;
-      if (hasSets || hasGarmin || isCompleted) {
+      if (hasSets || hasWarmups || hasGarmin || isCompleted) {
         kept[k] = s;
       } else {
         mutated = true;

@@ -685,6 +685,7 @@
     // (the form requires at least an activity to save).
     const hasContent = (s) => {
       if ((s.exercises || []).some(ex => (ex.sets || []).some(set => set))) return true;
+      if ((s.exercises || []).some(ex => (ex.warmups || []).some(w => w))) return true;
       if (s.garmin && (s.garmin.avgHr || s.garmin.duration || s.garmin.calories || s.garmin.notes)) return true;
       if (s.completed) return true;
       return false;
