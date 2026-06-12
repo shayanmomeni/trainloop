@@ -68,3 +68,16 @@ deliberately deferred; numbering matches the audit report.
 - **3.6h — `saveAll` called inside the `setData` updater.** `App.js`
   `updateData` runs a side effect in a state updater (double-fires under
   StrictMode). Move persistence to a `useEffect` on `data`.
+
+## Found during post-fix verification (2026-06-12, headless run)
+
+- **V1 — Desktop-mouse long-press self-closes the sheet.** With a mouse,
+  releasing the button after the EditDeleteSheet opens lands a click on the
+  backdrop (which now covers the row) and closes the sheet instantly. Touch
+  is unaffected (long-press suppresses the synthetic click). Pre-existing.
+  Fix idea: ignore backdrop clicks for ~300ms after the sheet opens.
+- **V2 — SetRow/card local state survives date switches.** `SetRow`'s
+  `editing` state initializes from `!set` and never re-syncs, so stepping
+  between dates can show a saved set as an open edit form (and cards stay
+  expanded) until a reload remounts them. Pre-existing. Fix idea: key the
+  exercise cards by `${viewDate}:${exercise.id}` so date changes remount.
