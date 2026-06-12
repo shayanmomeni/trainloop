@@ -48,8 +48,18 @@
     const sess = sessions[sessionKey];
     if (!sess) return data;
     delete sessions[sessionKey];
+    // Only trim history buckets this session actually wrote to (its exercise
+    // ids / replacement slugs). Trimming every key by date would also wipe
+    // snapshots from a different same-date session (sessions are keyed
+    // date:day, so two day-templates can share a date).
+    const sessionKeys = new Set(
+      (sess.exercises || [])
+        .map(ex => ex?.replacement?.slug ? `replacement:${ex.replacement.slug}` : ex?.id)
+        .filter(Boolean)
+    );
     const history = { ...data.history };
-    for (const exId of Object.keys(history)) {
+    for (const exId of sessionKeys) {
+      if (!history[exId]) continue;
       const trimmed = history[exId].filter(h => h.date !== sess.date);
       if (trimmed.length === 0) delete history[exId];
       else history[exId] = trimmed;
