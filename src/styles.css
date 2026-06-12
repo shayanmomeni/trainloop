@@ -102,22 +102,48 @@ input { font-family: inherit; }
 .hdr-sub { color: var(--dim); font-size: 13px; margin-left: 10px; }
 
 .card {
-  background: var(--card-soft);
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
   overflow: hidden;
 }
 .card-pad { padding: 16px; }
-/* Completed exercise: neutral muted border. Check icon on .ex-num.done
-   carries the "this is done" signal; the card itself recedes. */
+/* Completed exercise (§2.1): sunken surface, title in --text-done. */
 .card-done { border-color: var(--border-soft); background: var(--card-sunken); }
-/* Currently expanded exercise card: bright lime border + slight tint so it
-   visually pops out of the collapsed stack. Sits AFTER .card-done so an
-   expanded-completed card still shows the lime state. */
+/* Expanded exercise card: raised white surface, 40% accent border, and the
+   ONE soft shadow in the app. overflow:visible so the sticky header works. */
 .card-expanded {
-  border-color: var(--accent-border);
-  background: rgba(163,230,53,0.05);
+  border-color: rgba(14, 117, 105, 0.40);
+  background: var(--card-raised);
   box-shadow: var(--shadow-open);
+  overflow: visible;
+}
+/* Sticky expanded-card header — survives scrolling long cards (§2.1). */
+.card-expanded > .ex-head {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--card-raised);
+  border-radius: 20px 20px 0 0;
+  border-bottom: 1px solid rgba(29, 28, 25, 0.06);
+}
+
+/* Chips (§2.5): 11/700, radius 6; mono only for machine codes. */
+.chip { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; flex-shrink: 0; }
+.chip-next { color: var(--accent); background: var(--accent-chip); }
+.chip-info { color: var(--info); background: rgba(29, 111, 232, 0.12); }
+.chip-warning { color: var(--warning); background: rgba(185, 110, 0, 0.12); }
+
+/* Ghost Swap button in the expanded card header. */
+.btn-swap {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 7px 11px;
 }
 
 .btn { border: none; border-radius: 13px; font-weight: 700; transition: transform 0.08s ease, background 0.15s ease; }
@@ -141,13 +167,16 @@ input { font-family: inherit; }
 .pill.active { background: var(--selected); color: var(--bg); }
 .pill.rest { color: var(--mute); border-color: var(--border); background: var(--bg-deep); }
 
+/* Machine-code chip — the one place uppercase survives (codes, not labels). */
 .code-tag {
   font-family: ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  color: var(--dim);
-  background: var(--card);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  background: rgba(29, 28, 25, 0.05);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 /* Stepper — flex so the value cell shrinks to fit narrow grid columns at 380px */
@@ -260,21 +289,21 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .set-label { font-size: 12px; font-weight: 600; color: var(--text-faint); width: 50px; }
 
 /* Exercise card header */
-.ex-head { width: 100%; text-align: left; padding: 14px; background: transparent; border: none; color: var(--text); }
+.ex-head { width: 100%; text-align: left; padding: 14px 16px; background: transparent; border: none; color: var(--text); }
 .ex-num {
-  width: 38px; height: 38px;
-  border-radius: 10px;
+  width: 34px; height: 34px;
+  border-radius: 11px;
   display: inline-flex; align-items: center; justify-content: center;
-  font-family: ui-monospace, Menlo, monospace;
-  font-weight: 800;
-  background: var(--card);
-  color: var(--dim);
+  font-size: 15px;
+  font-weight: 700;
+  background: rgba(29, 28, 25, 0.05);
+  color: var(--text-dim);
   flex-shrink: 0;
 }
-.ex-num.done { background: var(--accent-dim); color: var(--accent-text); }
+.ex-num.done, .ex-num.open { background: var(--accent-chip); color: var(--accent); }
 .ex-meta { font-size: 13px; color: var(--text-faint); line-height: 1.6; }
 .ex-meta .k { color: var(--mute); margin-right: 2px; }
-.ex-body { padding: 0 14px 14px 14px; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.ex-body { padding: 14px 16px 16px; }
 
 .info-line { font-size: 13px; color: var(--dim); font-style: italic; display: flex; gap: 8px; align-items: flex-start; }
 
@@ -425,7 +454,6 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 }
 .select-input:focus { border-color: var(--mute); }
 
-.card-replaced { border-color: var(--accent-border); }
 
 .toggle-box {
   width: 50px; height: 50px;

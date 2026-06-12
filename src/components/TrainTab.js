@@ -62,7 +62,7 @@
           </div>
         ) : (
           <div className="col gap-3">
-            {programDay.exercises.map((ex, i) => {
+            {programDay.exercises.map((ex, i, all) => {
               // When a replacement is active, this card's "history" comes from
               // a separate bucket (keyed by replacement.slug). Otherwise from
               // the program exercise id.
@@ -70,11 +70,15 @@
               const histKey = sessEx?.replacement
                 ? `replacement:${sessEx.replacement.slug}`
                 : ex.id;
+              // Exactly one card carries the Next chip: the first exercise
+              // with fewer logged sets than its target (§2.1).
+              const loggedOf = (j) => (session?.exercises?.[j]?.sets || []).filter(Boolean).length;
+              const isNext = loggedOf(i) < ex.sets && all.every((prev, j) => j >= i || loggedOf(j) >= prev.sets);
               return (
                 <ExerciseCard key={ex.id} exercise={ex} idx={i}
                   sessionData={sessEx}
                   history={histories[histKey] || []}
-                  phase={phase} viewDate={viewDate}
+                  phase={phase} viewDate={viewDate} isNext={isNext}
                   onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
                   onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
                   onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}

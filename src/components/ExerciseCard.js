@@ -11,7 +11,7 @@
   const { formatWeight, isoDate, titleCase } = window.TL.utils;
 
   function ExerciseCard({
-    exercise, idx, sessionData, history, phase, viewDate,
+    exercise, idx, sessionData, history, phase, viewDate, isNext,
     onSetSave, onWarmupSave, onSetDelete, onWarmupDelete,
     onReplace, onUndoReplace,
   }) {
@@ -56,9 +56,21 @@
 
     const toggle = () => setExpanded(v => !v);
 
+    // Completed-card meta: "4 sets done · top 52.5 kg × 10" (§2.1).
+    const filledSets = (sessionData?.sets || []).filter(Boolean);
+    const topSet = filledSets.reduce((m, s) => ((s.weight ?? 0) > (m?.weight ?? -1) ? s : m), null);
+    const topLabel = topSet
+      ? (effEx.loadType === 'bodyweight' ? `top ${topSet.reps} reps` : `top ${topSet.weight} kg × ${topSet.reps}`)
+      : null;
+    const metaLine = expanded
+      ? `${completed}/${totalSets} sets logged`
+      : isDone
+        ? `${completed} sets done${topLabel ? ` · ${topLabel}` : ''}`
+        : `${completed}/${totalSets} sets · ${totalSets} × ${effEx.repsMin}–${effEx.repsMax} · rest ${effEx.rest}`;
+
     return (
-      <div className={`card${isDone ? ' card-done' : ''}${expanded ? ' card-expanded' : ''}${replacement ? ' card-replaced' : ''}`}>
-        {/* Header is a div+role=button so the inline REPLACE control can be a
+      <div className={`card${isDone && !expanded ? ' card-done' : ''}${expanded ? ' card-expanded' : ''}`}>
+        {/* Header is a div+role=button so the inline Swap control can be a
             real nested <button> without violating HTML nesting rules. */}
         <div
           className="ex-head"
@@ -67,45 +79,35 @@
           role="button"
           tabIndex={0}
         >
-          <div className="row gap-3" style={{ alignItems: 'flex-start' }}>
-            <div className={`ex-num${isDone ? ' done' : ''}`}>
-              {isDone ? <Icon name="check" size={20} /> : idx + 1}
+          <div className="row gap-3" style={{ alignItems: 'center' }}>
+            <div className={`ex-num${expanded ? ' open' : isDone ? ' done' : ''}`}>
+              {isDone ? <Icon name="check" size={18} /> : idx + 1}
             </div>
             <div className="flex-1">
-              <div className="row gap-2" style={{ marginBottom: 4 }}>
+              <div className="row gap-2">
+                <span className="truncate" style={{ fontWeight: 700, fontSize: expanded ? 17 : 16, color: isDone && !expanded ? 'var(--text-done)' : 'var(--text)' }}>{effEx.name}</span>
                 <span className="code-tag">{exercise.code}</span>
-                <span className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{effEx.name}</span>
-                {replacement && (
-                  <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>Custom</span>
-                )}
+                {replacement && <span className="chip chip-info">Custom</span>}
+                {isNext && !expanded && !isDone && <span className="chip chip-next">Next</span>}
               </div>
-              {replacement && (
-                <div style={{ fontSize: 12, color: 'var(--mute)', marginBottom: 4 }}>
-                  replaces <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
+              {replacement && expanded && (
+                <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
+                  replaces {exercise.name} · {titleCase(replacement.bodyPart)}
                 </div>
               )}
-              <div className="ex-meta row gap-3" style={{ flexWrap: 'wrap' }}>
-                <span><span className="k">Target:</span> {effEx.sets}×{effEx.repsMin}-{effEx.repsMax}</span>
-                <span><span className="k">Rest:</span> {effEx.rest}</span>
-                {replacement && (
-                  <span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>{titleCase(replacement.bodyPart)}</span>
-                )}
-                {effEx.warmup && <span style={{ color: 'var(--amber-text)', fontWeight: 700 }}>⚡ Warm-up</span>}
-              </div>
-              <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 4 }}>
-                <span className="accent-text mono" style={{ fontWeight: 800 }}>{completed}/{totalSets}</span> sets logged
-              </div>
+              <div className="ex-meta" style={{ marginTop: 3 }}>{metaLine}</div>
             </div>
-            <button
-              onClick={(e) => { e.stopPropagation(); setShowReplace(true); }}
-              className="btn-ghost"
-              style={{ padding: '4px 8px', fontSize: 12, fontWeight: 800, color: replacement ? 'var(--accent-text)' : 'var(--dim)', alignSelf: 'flex-start' }}
-              aria-label="Replace exercise"
-            >
-              {replacement ? 'Edit' : 'Replace'}
-            </button>
-            <div style={{ color: 'var(--mute)', paddingTop: 2 }}>
-              <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} />
+            {expanded && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowReplace(true); }}
+                className="btn-swap"
+                aria-label="Replace exercise"
+              >
+                Swap
+              </button>
+            )}
+            <div style={{ color: 'var(--text-faint)' }}>
+              <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
             </div>
           </div>
         </div>
