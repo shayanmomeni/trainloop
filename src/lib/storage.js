@@ -22,6 +22,7 @@
     history: {},       // key: exercise.id → array of past sessions (capped at HISTORY_CAP)
     dailyMetrics: {},  // key: "YYYY-MM-DD" → { activeKcal, totalKcal, steps, restingHr, hrvStatus, bodyBattery, sleepHours, caloriesEaten, notes }
     blocks: {},        // key: block.id → block object (see lib/blocks.js)
+    programs: {},      // key: program.id → imported workout plan (see lib/blocks.js)
     measurements: {},  // key: "YYYY-MM-DD" → measurement object (Phase 2.3)
     homeRoutine: {},   // key: "YYYY-MM-DD" → { items: { <exercise.id>: timestamp|null } }
     bannerState: {},   // { historyCap: { dismissedExerciseIds: [...] } }
@@ -36,6 +37,7 @@
       history:       d.history       || {},
       dailyMetrics:  d.dailyMetrics  || {},
       blocks:        d.blocks        || {},
+      programs:      d.programs      || {},
       measurements:  d.measurements  || {},
       homeRoutine:   d.homeRoutine   || {},
       bannerState:   d.bannerState   || {},
