@@ -7,7 +7,7 @@
   const { useMemo } = React;
   const { Icon } = window.TL.components;
   const { HOME_ROUTINE } = window.TL;
-  const { isoDate } = window.TL.utils;
+  const { isoDate, parseISODate } = window.TL.utils;
 
   const priorityIds = HOME_ROUTINE.filter(r => r.priority).map(r => r.id);
 
@@ -16,24 +16,25 @@
     return priorityIds.every(id => !!dayEntry.items[id]);
   }
 
+  // Today extends the streak but never breaks it: an unfinished today just
+  // means the count starts from yesterday (until midnight). Dates are parsed
+  // as LOCAL midnight — new Date("YYYY-MM-DD") is UTC and shifts the day for
+  // anyone west of GMT.
   function computeStreak(byDate, today = isoDate()) {
     let streak = 0;
-    const cursor = new Date(today);
-    while (true) {
-      const key = isoDate(cursor);
-      if (dayCounts(byDate[key])) {
-        streak += 1;
-        cursor.setDate(cursor.getDate() - 1);
-      } else {
-        break;
-      }
+    const cursor = parseISODate(today);
+    if (dayCounts(byDate[isoDate(cursor)])) streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+    while (dayCounts(byDate[isoDate(cursor)])) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
     }
     return streak;
   }
 
   function last7Days(today = isoDate()) {
     const out = [];
-    const cursor = new Date(today);
+    const cursor = parseISODate(today);
     for (let i = 0; i < 7; i++) {
       out.unshift(isoDate(cursor));
       cursor.setDate(cursor.getDate() - 1);
