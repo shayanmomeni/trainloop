@@ -23,13 +23,17 @@
   // Hardcoded for now; future: pull from active block.goal or profile.targetWeightKg.
   const TARGET_WEIGHT_KG = 75;
 
-  // --- body-part classifier (heuristic over exercise names) ------------------
+  // --- body-part classifier -------------------------------------------------
+  // Fallback heuristic over exercise names — explicit ex.bodyPart (now set on
+  // every built-in exercise) always wins at the call sites.
   const BODY_PART_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'calves', 'core', 'forearms', 'other'];
   function bodyPartOf(ex) {
     const n = (ex?.name || '').toLowerCase();
     if (/wrist/.test(n))                                       return 'forearms';
-    if (/lateral|shoulder|face pull/.test(n))                  return 'shoulders';
-    if (/triceps|tri.*extension/.test(n))                      return 'triceps';
+    // Rear-delt work (reverse fly / butterfly reverse / face pull) is
+    // shoulders, not back — checked before the back regex catches it.
+    if (/lateral|shoulder|face pull|rear|reverse fly|butterfly reverse/.test(n)) return 'shoulders';
+    if (/triceps|tri.*extension/.test(n))                                        return 'triceps';
     if (/biceps|hammer/.test(n))                               return 'biceps';
     if (/chest|crossover/.test(n))                             return 'chest';
     if (/pull|row|butterfly/.test(n))                          return 'back';
