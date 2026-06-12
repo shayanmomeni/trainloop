@@ -5,7 +5,7 @@
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
-  const { useState } = React;
+  const { useState, useEffect } = React;
   const { Icon, WarmupRow, SetRow, ReplaceExerciseModal } = window.TL.components;
   const { suggestNext } = window.TL.logic;
   const { formatWeight, isoDate, titleCase } = window.TL.utils;
@@ -55,6 +55,34 @@
     const warmups = sessionData?.warmups || [null, null, null];
 
     const toggle = () => setExpanded(v => !v);
+
+    // §1.4 motion: 750ms after the FINAL set is logged the card collapses
+    // and asks the next card to open. Cards relay the event forward if
+    // they're already done, so the chain lands on the next untouched one.
+    useEffect(() => {
+      const onExpandNext = (e) => {
+        if (e.detail !== idx) return;
+        if (isDone) {
+          window.dispatchEvent(new CustomEvent('tl-expand-ex', { detail: idx + 1 }));
+        } else {
+          setExpanded(true);
+        }
+      };
+      window.addEventListener('tl-expand-ex', onExpandNext);
+      return () => window.removeEventListener('tl-expand-ex', onExpandNext);
+    }, [idx, isDone]);
+
+    const handleSetSave = (i, data) => {
+      const wasEmptySlot = !sessionData?.sets?.[i];
+      const filledBefore = (sessionData?.sets || []).filter(Boolean).length;
+      onSetSave(i, data);
+      if (wasEmptySlot && filledBefore + 1 >= totalSets) {
+        setTimeout(() => {
+          setExpanded(false);
+          window.dispatchEvent(new CustomEvent('tl-expand-ex', { detail: idx + 1 }));
+        }, 750);
+      }
+    };
 
     // Completed-card meta: "4 sets done · top 52.5 kg × 10" (§2.1).
     const filledSets = (sessionData?.sets || []).filter(Boolean);
@@ -167,7 +195,7 @@
                   prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                   prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
                   exercise={effEx}
-                  onSave={(data) => onSetSave(i, data)}
+                  onSave={(data) => handleSetSave(i, data)}
                   onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
               ))}
             </div>

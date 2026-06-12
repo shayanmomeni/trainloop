@@ -179,30 +179,42 @@ input { font-family: inherit; }
   flex-shrink: 0;
 }
 
-/* Stepper — flex so the value cell shrinks to fit narrow grid columns at 380px */
-.stepper { display: flex; align-items: center; gap: 8px; }
-.stepper-btn {
-  width: 40px; height: 40px;
-  background: var(--card);
+/* Stepper cluster (§2.2): one inset box — 50px − / mono 24/700 value / 50px +,
+   height 56, hairline, radius 14. */
+.stepper {
+  display: flex;
+  align-items: stretch;
+  background: rgba(29, 28, 25, 0.04);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
+  border-radius: 14px;
+  height: 56px;
+  overflow: hidden;
+}
+.stepper-btn {
+  width: 50px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--text-dim);
   flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
 }
+.stepper-btn:active { background: rgba(29, 28, 25, 0.09); }
 .stepper-val {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 0 4px;
+  display: flex; align-items: center; justify-content: center;
   text-align: center;
-  background: rgba(29,28,25,0.04);
-  border-radius: 10px;
+  background: transparent;
+  border-radius: 0;
   font-family: ui-monospace, Menlo, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 17px;
+  font-size: 24px;
+  font-weight: 700;
   color: var(--text);
 }
-.stepper-val.big { font-size: 24px; padding: 10px 16px; }
+.stepper-val.big { font-size: 24px; }
 .stepper-val.tappable {
   border: none;
   cursor: text;
@@ -243,50 +255,58 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .effort-fail         { border-color: rgba(217,52,43,0.42);   color: var(--danger);  background: var(--danger-tint); }
 .effort-fail.active  { border-color: var(--danger);          background: var(--danger);  color: #fff; }
 
-/* Warmup row */
-.wu-row {
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--amber-border);
-  background: rgba(251,191,36,0.08);
-}
-.wu-row.saved {
-  padding: 10px 12px;
-  background: rgba(251,191,36,0.06);
-}
-.wu-label { font-size: 12px; font-weight: 600; color: var(--text-faint); }
-.wu-target { font-size: 10px; color: rgba(251,191,36,0.6); }
-.wu-save-btn {
+/* Warm-up check rows (§2.1): 44px tap-to-toggle rows inside the open card. */
+.wu-check-row {
+  display: flex; align-items: center; gap: 11px;
+  height: 44px;
   width: 100%;
-  margin-top: 10px;
-  padding: 10px;
-  border-radius: 10px;
-  background: rgba(251,191,36,0.8);
-  color: #1a1a1a;
-  font-weight: 800;
+  background: transparent;
   border: none;
-  font-size: 12px;
-  letter-spacing: 0.1em;
+  padding: 0;
+  text-align: left;
 }
+.wu-circ {
+  width: 24px; height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 800;
+  color: var(--accent-ink);
+}
+.wu-circ.on { background: var(--accent); border-color: var(--accent); }
+.wu-name { font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.wu-detail { margin-left: auto; font-size: 14px; color: var(--text-dim); }
 
-/* Set row */
+/* Saved set row — pops in on save (§1.4). */
+@keyframes pop {
+  0% { transform: scale(0.94); opacity: 0; }
+  60% { transform: scale(1.015); }
+  100% { transform: scale(1); opacity: 1; }
+}
 .set-row {
-  padding: 12px;
-  border-radius: 10px;
+  padding: 11px 14px;
+  border-radius: 13px;
   border: 1px solid var(--border);
   background: rgba(29,28,25,0.03);
+  animation: pop 0.3s ease;
 }
-/* Working set currently being edited — bright lime fill so the active field
-   is unmistakable. Stronger than the card-expanded tint that contains it. */
+/* Entry block for the current set — plain section, no accent chrome
+   (the spec strips accent from working-set borders). */
 .set-row.editing {
-  border-color: var(--accent);
-  background: rgba(163,230,53,0.14);
+  border: none;
+  background: transparent;
+  padding: 4px 0 0;
+  animation: none;
 }
-.set-row.eff-easy { border-color: rgba(29,111,232,0.42); background: var(--info-tint); }
-.set-row.eff-good { border-color: rgba(18,138,69,0.42); background: var(--success-tint); }
-.set-row.eff-limit { border-color: rgba(185,110,0,0.42); background: var(--warning-tint); }
-.set-row.eff-fail { border-color: rgba(217,52,43,0.42); background: var(--danger-tint); }
-.set-label { font-size: 12px; font-weight: 600; color: var(--text-faint); width: 50px; }
+.set-label { font-size: 12px; font-weight: 600; color: var(--text-faint); width: 42px; flex-shrink: 0; }
+/* Effort chip on a saved row: role tint fill + role text (§2.1). */
+.eff-chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; }
+.eff-chip.easy  { color: var(--info);    background: rgba(29, 111, 232, 0.12); }
+.eff-chip.good  { color: var(--success); background: rgba(18, 138, 69, 0.12); }
+.eff-chip.limit { color: var(--warning); background: rgba(185, 110, 0, 0.12); }
+.eff-chip.fail  { color: var(--danger);  background: rgba(217, 52, 43, 0.12); }
 
 /* Exercise card header */
 .ex-head { width: 100%; text-align: left; padding: 14px 16px; background: transparent; border: none; color: var(--text); }
@@ -408,14 +428,6 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .gate-err { color: var(--red-text); font-size: 12px; text-align: center; margin-top: 8px; height: 16px; }
 .gate-hint { color: var(--mute); font-size: 11px; text-align: center; margin-top: 16px; }
 
-/* Effort summary */
-.eff-summary {
-  font-size: 12px; font-weight: 700;
-}
-.eff-summary.easy { color: var(--info); }
-.eff-summary.good { color: var(--success); }
-.eff-summary.limit { color: var(--warning); }
-.eff-summary.failed { color: var(--danger); }
 
 /* Inputs */
 .num-input {
@@ -586,3 +598,26 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   border-radius: 12px;
   cursor: pointer;
 }
+
+/* Saved-set toast (§1.4): slide-up + fade pill above the session bar,
+   auto-dismissed by the Toast component after 1.9 s. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  z-index: 70;
+  background: var(--card-raised);
+  border: 1px solid rgba(14, 117, 105, 0.40);
+  border-radius: 999px;
+  padding: 10px 18px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600;
+  color: var(--text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast .toast-check { color: var(--accent); font-weight: 800; font-size: 14px; }

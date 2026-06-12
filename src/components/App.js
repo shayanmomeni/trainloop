@@ -6,7 +6,7 @@
   const { useState, useEffect, useCallback } = React;
   const {
     Icon, PasswordGate, TrainTab, StatsTab, ExportTab, ProfileTab, HomeRoutineTab,
-    SessionBottomBar, EffortInfoModal, EndSessionModal,
+    SessionBottomBar, EffortInfoModal, EndSessionModal, Toast,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, titleCase } = window.TL.utils;
@@ -476,6 +476,7 @@
           </div>
         </div>
 
+        <Toast />
         <EffortInfoModal open={showInfo} onClose={() => setShowInfo(false)} />
         <EndSessionModal
           open={showGarmin}

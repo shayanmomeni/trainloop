@@ -213,7 +213,36 @@
     );
   }
 
+  // Toast — saved-set feedback pill (§1.4). Fire-and-forget from anywhere via
+  // window.TL.toast('Set 2 logged · 52.5 kg × 10'); also ticks the haptics.
+  // Event-based so deep components don't need a context just for feedback.
+  function Toast() {
+    const [msg, setMsg] = useState(null);
+    const timer = useRef(null);
+    useEffect(() => {
+      const onToast = (e) => {
+        setMsg(e.detail);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setMsg(null), 1900);
+      };
+      window.addEventListener('tl-toast', onToast);
+      return () => { window.removeEventListener('tl-toast', onToast); clearTimeout(timer.current); };
+    }, []);
+    return (
+      <div className={`toast${msg ? ' show' : ''}`} aria-live="polite">
+        <span className="toast-check">✓</span>
+        <span>{msg || ''}</span>
+      </div>
+    );
+  }
+
+  window.TL.toast = (text) => {
+    try { navigator.vibrate?.(10); } catch {}
+    window.dispatchEvent(new CustomEvent('tl-toast', { detail: text }));
+  };
+
   window.TL.components.NumberStepper = NumberStepper;
   window.TL.components.EffortButtons = EffortButtons;
   window.TL.components.useLongPress = useLongPress;
+  window.TL.components.Toast = Toast;
 })();
