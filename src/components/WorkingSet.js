@@ -7,13 +7,17 @@
   const { useState, useEffect } = React;
   const { Icon, NumberStepper, EffortButtons, useLongPress, EditDeleteSheet } = window.TL.components;
   const { EFFORT_LEVELS } = window.TL;
+  const { loadIncrement } = window.TL.logic;
 
   // Prevent the long-press timer from firing when the user is tapping an inner
   // control (edit pencil, etc).
   const stopPress = { onPointerDown: (e) => e.stopPropagation() };
 
   function WarmupRow({ idx, percent, workingWeight, exercise, saved, onSave, onDelete }) {
-    const suggestedWeight = workingWeight > 0 ? Math.round(workingWeight * percent * 2) / 2 : 0;
+    // Round to the equipment's actual increment (1.25/side plate, 2.5
+    // otherwise) — a 0.5kg-rounded number isn't loadable on a stack machine.
+    const inc = loadIncrement(exercise.loadType);
+    const suggestedWeight = workingWeight > 0 ? +(Math.round(workingWeight * percent / inc) * inc).toFixed(2) : 0;
     const targetReps = [8, 5, 3][idx];
     const [editing, setEditing] = useState(!saved);
     const [weight, setWeight] = useState(saved?.weight ?? suggestedWeight);
