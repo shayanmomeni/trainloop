@@ -22,6 +22,14 @@
 // FAIL safety: any FAIL in the last session forces a −7.5% deload regardless
 // of mode or phase. Form integrity beats progression.
 //
+// Range floor: a session only counts as CLEAN if every set also reached
+// repsMin — easy reps below the range floor are not progression evidence.
+// Below-range safety (weighted modes, after the FAIL check):
+//   majority of sets below repsMin            → −7.5% deload ("too heavy
+//                                               for the rep range")
+//   a set 1-2 reps short of repsMin at LIMIT  → hold ("close — fight for
+//                                               repsMin")
+//
 // Returns:
 //   {
 //     action:    'start' | 'hold' | 'progress' | 'deload',
@@ -60,8 +68,9 @@
     const sets = (sessionEntry?.sets || []).filter(Boolean);
     if (!sets.length) return false;
     return sets.every(s =>
-      s.effort === 'easy' ||
-      (s.effort === 'good' && s.reps >= exercise.repsMax)
+      (s.reps ?? 0) >= (exercise.repsMin ?? 0) &&
+      (s.effort === 'easy' ||
+       (s.effort === 'good' && s.reps >= exercise.repsMax))
     );
   }
 
@@ -122,6 +131,29 @@
         ? `"Hold" mode keeps the weight pinned. Last session you tapped LIMIT, so match the same effort and try to clean it up.`
         : `"Hold" mode keeps the weight pinned (typical for bodyweight). Target one more clean rep per set than last time.`;
       return { action: 'hold', weight: lastWeight, message: msg, reasoning: why, mode, phase };
+    }
+
+    // 2b. Range floor (weighted modes only — hold returned above).
+    const repsMin = exercise.repsMin ?? 0;
+    const belowMin = lastSets.filter(s => (s.reps ?? 0) < repsMin);
+    if (belowMin.length * 2 > lastSets.length) {
+      const target = lastWeight * 0.925;
+      const next   = Math.max(0, Math.floor(target / inc) * inc);
+      return {
+        action: 'deload',
+        weight: +next.toFixed(2),
+        message: `Drop to ${next}${unit} — too heavy for the rep range.`,
+        reasoning: `${belowMin.length} of ${lastSets.length} sets finished below the ${repsMin}-rep floor at ${lastWeightFmt}. The weight is ahead of the ${repsMin}-${exercise.repsMax} range — a −7.5% deload (to ${next}${unit}, rounded down to the nearest ${inc}${unit}) puts you back where clean in-range reps are possible.`,
+        mode, phase,
+      };
+    }
+    if (belowMin.some(s => s.effort === 'limit' && repsMin - (s.reps ?? 0) <= 2)) {
+      return {
+        action: 'hold', weight: lastWeight,
+        message: `Match last (${lastWeightFmt}). Close — fight for ${repsMin}.`,
+        reasoning: `A set stopped 1-2 reps short of the ${repsMin}-rep floor at LIMIT. You're close: keep ${lastWeightFmt} and fight for ${repsMin}+ clean reps before any weight change.`,
+        mode, phase,
+      };
     }
 
     if (mode === 'linear') {
