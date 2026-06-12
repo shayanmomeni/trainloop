@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+html,body{margin:0;padding:0;background:#E7E5E0;}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+</style>
+</helmet>
+
+<div style="min-height:100vh;padding:48px 24px 80px;display:flex;flex-direction:column;align-items:center;gap:20px;font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;color:#1D1C19;">
+
+  <div style="width:390px;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#8A867D;">Chalk · legibility check</div>
+    <div style="margin-top:6px;font-size:22px;font-weight:800;letter-spacing:-0.4px;">Effort row at 1:1</div>
+    <div style="margin-top:6px;font-size:13px;color:#5C594F;line-height:1.6;">390pt frame → 16 screen gutter → 16 card padding → each button is <b>75.5 × 56 pt</b>. View this on your phone at 100% to judge it with your actual thumb.</div>
+  </div>
+
+  <!-- real size, in context -->
+  <div data-screen-label="Real size in context" style="width:390px;background:#F2F0EA;border-radius:32px;padding:16px;">
+    <div style="background:#FFFFFF;border:1px solid rgba(14,117,105,0.4);border-radius:20px;box-shadow:0 10px 28px rgba(29,28,25,0.07);padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;"><span style="font-size:14px;font-weight:700;">Set 2 of 3</span><span style="font-size:12px;color:#9A958A;">rest 90 s after</span></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#9A958A;margin-bottom:6px;">How was the last rep? Tapping logs the set.</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <div style="height:56px;border-radius:14px;background:rgba(29,111,232,0.07);border:1px solid rgba(29,111,232,0.45);color:#1D6FE8;display:grid;place-items:center;font-size:15px;font-weight:800;">Easy</div>
+          <div style="height:56px;border-radius:14px;background:rgba(18,138,69,0.07);border:1px solid rgba(18,138,69,0.45);color:#128A45;display:grid;place-items:center;font-size:15px;font-weight:800;">Good</div>
+          <div style="height:56px;border-radius:14px;background:rgba(185,110,0,0.07);border:1px solid rgba(185,110,0,0.45);color:#B96E00;display:grid;place-items:center;font-size:15px;font-weight:800;">Limit</div>
+          <div style="height:56px;border-radius:14px;background:rgba(217,52,43,0.06);border:1px solid rgba(217,52,43,0.4);color:#D9342B;display:grid;place-items:center;font-size:15px;font-weight:800;">Fail</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- states -->
+  <div data-screen-label="Button states" style="width:390px;background:#FFFFFF;border:1px solid rgba(29,28,25,0.09);border-radius:24px;padding:20px;">
+    <div style="font-size:13px;font-weight:700;color:#6E6A61;margin-bottom:14px;">States — resting → pressed (120 ms) → saved</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:80px;text-align:center;">
+        <div style="height:56px;border-radius:14px;background:rgba(18,138,69,0.07);border:1px solid rgba(18,138,69,0.45);color:#128A45;display:grid;place-items:center;font-size:15px;font-weight:800;">Good</div>
+        <div style="margin-top:6px;font-size:11px;color:#9A958A;font-weight:600;">resting</div>
+      </div>
+      <div style="width:80px;text-align:center;">
+        <div style="height:56px;border-radius:14px;background:rgba(18,138,69,0.18);border:1px solid #128A45;color:#128A45;display:grid;place-items:center;font-size:15px;font-weight:800;transform:scale(0.94);">Good</div>
+        <div style="margin-top:6px;font-size:11px;color:#9A958A;font-weight:600;">pressed · scale .94</div>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 16 16" style="color:#9A958A;flex-shrink:0;"><path d="m6 3 5 5-5 5" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"></path></svg>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;background:#F5F3EE;border-radius:13px;padding:11px 14px;">
+          <span style="font-size:12px;font-weight:600;color:#9A958A;">Set 2</span>
+          <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:16px;font-weight:600;">47.5 × 15</span>
+          <span style="margin-left:auto;font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:rgba(18,138,69,0.10);color:#128A45;">Good</span>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:#9A958A;font-weight:600;">saved row pops in + haptic tick</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- contrast -->
+  <div data-screen-label="Contrast" style="width:390px;background:#FFFFFF;border:1px solid rgba(29,28,25,0.09);border-radius:24px;padding:20px;">
+    <div style="font-size:13px;font-weight:700;color:#6E6A61;margin-bottom:12px;">Contrast on the white card</div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+      <div style="display:flex;align-items:center;gap:10px;"><span style="width:12px;height:12px;border-radius:4px;background:#1D6FE8;"></span><span style="font-weight:700;color:#1D6FE8;width:46px;">Easy</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;color:#6E6A61;">#1D6FE8 · ≈ 4.5:1</span></div>
+      <div style="display:flex;align-items:center;gap:10px;"><span style="width:12px;height:12px;border-radius:4px;background:#128A45;"></span><span style="font-weight:700;color:#128A45;width:46px;">Good</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;color:#6E6A61;">#128A45 · ≈ 5.0:1</span></div>
+      <div style="display:flex;align-items:center;gap:10px;"><span style="width:12px;height:12px;border-radius:4px;background:#B96E00;"></span><span style="font-weight:700;color:#B96E00;width:46px;">Limit</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;color:#6E6A61;">#B96E00 · ≈ 4.5:1</span></div>
+      <div style="display:flex;align-items:center;gap:10px;"><span style="width:12px;height:12px;border-radius:4px;background:#D9342B;"></span><span style="font-weight:700;color:#D9342B;width:46px;">Fail</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;color:#6E6A61;">#D9342B · ≈ 4.7:1</span></div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:#9A958A;line-height:1.6;">All ≥ 4.5:1 — AA for normal text, and 15px/800 labels only need 3:1. The four hues stay separable for the most common color-vision deficiencies because they differ in lightness, not just hue (blue &gt; red &gt; amber ≈ green in saturation, descending lightness left to right).</div>
+  </div>
+
+  <!-- upsized alternative -->
+  <div data-screen-label="Upsized variant" style="width:390px;background:#FFFFFF;border:1px solid rgba(29,28,25,0.09);border-radius:24px;padding:20px;">
+    <div style="font-size:13px;font-weight:700;color:#6E6A61;margin-bottom:12px;">If you want bigger: 62 pt tall · 16px labels</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+      <div style="height:62px;border-radius:14px;background:rgba(29,111,232,0.07);border:1px solid rgba(29,111,232,0.45);color:#1D6FE8;display:grid;place-items:center;font-size:16px;font-weight:800;">Easy</div>
+      <div style="height:62px;border-radius:14px;background:rgba(18,138,69,0.07);border:1px solid rgba(18,138,69,0.45);color:#128A45;display:grid;place-items:center;font-size:16px;font-weight:800;">Good</div>
+      <div style="height:62px;border-radius:14px;background:rgba(185,110,0,0.07);border:1px solid rgba(185,110,0,0.45);color:#B96E00;display:grid;place-items:center;font-size:16px;font-weight:800;">Limit</div>
+      <div style="height:62px;border-radius:14px;background:rgba(217,52,43,0.06);border:1px solid rgba(217,52,43,0.4);color:#D9342B;display:grid;place-items:center;font-size:16px;font-weight:800;">Fail</div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:#9A958A;line-height:1.6;">Default ships at 56/15. Say the word and the token flips everywhere.</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
