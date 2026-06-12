@@ -340,11 +340,11 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .section-eyebrow.wu { color: var(--amber-text); }
 .section-eyebrow.ws { color: var(--accent-text); }
 
-/* Tabs (bottom) */
+/* Tab bar (§2.4): icon 22 + label 10/700; active accent, inactive faint. */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0;
-  background: var(--bg-deep);
-  border-top: 1px solid var(--border);
+  background: var(--bar-tab);
+  border-top: 1px solid rgba(29, 28, 25, 0.06);
   z-index: 40;
   /* Lift above iOS home-indicator on devices with safe-area-inset-bottom. */
   padding-bottom: env(safe-area-inset-bottom, 0);
@@ -353,51 +353,71 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .tabbar-inner.tabbar-4 { grid-template-columns: repeat(4, 1fr); }
 .tabbar-inner.tabbar-5 { grid-template-columns: repeat(5, 1fr); }
 .tabbar-inner.tabbar-6 { grid-template-columns: repeat(6, 1fr); }
-.tab-btn { background: transparent; border: none; padding: 10px 0 12px; color: var(--mute); display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.tab-btn { background: transparent; border: none; padding: 9px 0 10px; color: var(--text-faint); display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
 .tab-btn .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
-.tab-btn.active { color: var(--text); }
+.tab-btn.active { color: var(--accent); }
 
-/* Session bottom bar */
+/* Session bar (§2.4): --bar surface, top hairline, 4px accent track. */
 .session-bar {
   position: fixed; left: 0; right: 0;
   /* Sit flush above the tab bar, which itself includes safe-area-inset-bottom. */
-  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(58px + env(safe-area-inset-bottom, 0px));
   background: var(--bar);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(29, 28, 25, 0.06);
   padding: 10px 16px;
+  z-index: 39;
 }
-.session-bar-inner { max-width: 640px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
-.progress-track { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; }
-.progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+.session-bar-inner { max-width: 640px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+.progress-track { height: 4px; background: rgba(29, 28, 25, 0.09); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.btn-finish {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 800;
+  transition: transform 0.12s ease;
+}
+.btn-finish:active { transform: scale(0.96); }
 .stat-mini { display: flex; flex-direction: column; }
 .stat-mini .k { font-size: 12px; font-weight: 600; color: var(--text-faint); }
 .stat-mini .v { font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
 .stat-mini .v .sub { color: var(--mute); font-size: 11px; }
 
-/* Modal */
+/* Bottom sheet (§2.4) — the single modal pattern app-wide: raised surface,
+   28px top radius, grabber, 88% max height, safe-area bottom padding.
+   One sheet layer max — a sheet never spawns another. */
 .modal-backdrop {
   position: fixed; inset: 0;
-  background: rgba(29,28,25,0.45);
+  background: rgba(29, 28, 25, 0.45);
   z-index: 50;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 16px;
 }
-@media (min-width: 480px) { .modal-backdrop { align-items: center; } }
 .modal {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  max-width: 460px;
+  background: var(--card-raised);
+  border: none;
+  border-radius: 28px 28px 0 0;
+  max-width: 640px;
   width: 100%;
-  padding: 20px;
-  max-height: 90vh;
+  padding: 10px 20px calc(34px + env(safe-area-inset-bottom, 0px));
+  max-height: 88vh;
   overflow-y: auto;
 }
-.modal h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.modal::before {
+  content: '';
+  display: block;
+  width: 36px; height: 4px;
+  border-radius: 2px;
+  background: rgba(29, 28, 25, 0.18);
+  margin: 2px auto 12px;
+}
+.modal h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
 .modal .close { background: transparent; border: none; color: var(--dim); padding: 4px; }
 
 /* Password gate */

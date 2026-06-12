@@ -469,7 +469,7 @@
               { id: 'export', label: 'Export', icon: 'download' },
             ].map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? 'tab-btn active' : 'tab-btn'}>
-                <Icon name={t.icon} size={20} />
+                <Icon name={t.icon} size={22} />
                 <span className="lbl">{t.label}</span>
               </button>
             ))}
