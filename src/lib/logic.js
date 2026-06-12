@@ -19,8 +19,10 @@
 //                   bulk / strength / hypertrophy → linear
 //                   cut / maintenance / recomp    → reps_first
 //
-// FAIL safety: any FAIL in the last session forces a −7.5% deload regardless
-// of mode or phase. Form integrity beats progression.
+// FAIL safety: any FAIL in the last session forces a −7.5% deload in
+// weighted modes, regardless of phase. Form integrity beats progression.
+// In hold mode / bodyweight there is no working weight to drop, so FAIL
+// holds the load with form-first advice instead of suggesting "0kg".
 //
 // Range floor: a session only counts as CLEAN if every set also reached
 // repsMin — easy reps below the range floor are not progression evidence.
@@ -108,8 +110,17 @@
     const allEasy       = lastSets.every(s => s.effort === 'easy');
     const anyLimit      = lastSets.some(s => s.effort === 'limit');
 
-    // 1. Safety net: any FAIL → −7.5% deload, every mode.
+    // 1. Safety net: any FAIL → −7.5% deload in weighted modes. Hold mode /
+    // bodyweight has no weight to drop — hold the load, fix form.
     if (anyFail) {
+      if (mode === 'hold' || exercise.loadType === 'bodyweight') {
+        return {
+          action: 'hold', weight: lastWeight,
+          message: `Same load — a set broke down last time. Clean reps first.`,
+          reasoning: `One or more sets failed last session. There's no working weight to deload on this movement, so keep the same load, cut a rep or two if you must, and rebuild clean form before chasing reps again.`,
+          mode, phase,
+        };
+      }
       const target = lastWeight * 0.925;
       const next   = Math.max(0, Math.floor(target / inc) * inc);
       return {

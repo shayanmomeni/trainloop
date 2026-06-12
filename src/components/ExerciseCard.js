@@ -22,12 +22,20 @@
     const replacement = sessionData?.replacement;
     // Effective exercise: replacement overrides name + loadType + bodyPart;
     // everything else (sets, repsMin/Max, rest, warmup, note) inherits.
-    const effEx = replacement ? {
-      ...exercise,
-      name: replacement.customName,
-      loadType: replacement.loadType,
-      bodyPart: replacement.bodyPart,
-    } : exercise;
+    // When the load type changes, the inherited progressionMode is dropped
+    // so resolveMode re-derives it from the replacement's loadType —
+    // otherwise e.g. a bodyweight swap would inherit reps_first and get
+    // weight-bump suggestions for a weightless movement.
+    const effEx = replacement ? (() => {
+      const e = {
+        ...exercise,
+        name: replacement.customName,
+        loadType: replacement.loadType,
+        bodyPart: replacement.bodyPart,
+      };
+      if (replacement.loadType !== exercise.loadType) delete e.progressionMode;
+      return e;
+    })() : exercise;
 
     const completed = (sessionData?.sets || []).filter(s => s).length;
     const totalSets = effEx.sets;
