@@ -34,6 +34,16 @@
     }
     return { date: dateIso, loadType: def.loadType, sets: filledSets };
   }
+  // History buckets must stay date-sorted: backfilling a past date via the
+  // date stepper would otherwise append out of order, breaking the
+  // "last entry = most recent" assumption in suggestNext/Stats and making
+  // the cap evict whatever happens to sit at index 0 instead of the oldest.
+  function sortAndCapHistory(entries) {
+    return entries
+      .slice()
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+      .slice(-HISTORY_CAP);
+  }
 
   function App() {
     const [authed, setAuthed] = useState(() => {
@@ -208,7 +218,7 @@
           const histKey = historyKeyFor(def, sessEx);
           const existing = prev.history[histKey] || [];
           const filtered = existing.filter(h => h.date !== today);
-          const updated = [...filtered, historyEntryFor(def, sessEx, today, filledSets)].slice(-HISTORY_CAP);
+          const updated = sortAndCapHistory([...filtered, historyEntryFor(def, sessEx, today, filledSets)]);
           newHistory = { ...prev.history, [histKey]: updated };
         }
 
@@ -258,7 +268,7 @@
         const withoutToday = existing.filter(h => h.date !== today);
         // Rewrite today's snapshot with the surviving sets; if nothing left, drop it.
         const newHistory = setsAfter.length > 0
-          ? { ...prev.history, [histKey]: [...withoutToday, historyEntryFor(def, sessEx, today, setsAfter)].slice(-HISTORY_CAP) }
+          ? { ...prev.history, [histKey]: sortAndCapHistory([...withoutToday, historyEntryFor(def, sessEx, today, setsAfter)]) }
           : (withoutToday.length === existing.length
               ? prev.history
               : { ...prev.history, [histKey]: withoutToday });
@@ -305,7 +315,7 @@
           const histKey = historyKeyFor(def, ex);
           const existing = history[histKey] || [];
           const filtered = existing.filter(h => h.date !== today);
-          const updated = [...filtered, historyEntryFor(def, ex, today, ex.sets)].slice(-HISTORY_CAP);
+          const updated = sortAndCapHistory([...filtered, historyEntryFor(def, ex, today, ex.sets)]);
           history = { ...history, [histKey]: updated };
         });
         return {
