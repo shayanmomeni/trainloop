@@ -161,22 +161,35 @@
   // useLongPress — fire a callback when a pointer is held on an element for
   // `ms` milliseconds. Returns a `bind` object to spread onto the target. Inner
   // controls that should NOT trigger the long-press must stop propagation on
-  // their pointerDown.
+  // their pointerDown. Moving the pointer >10px cancels the press — that's a
+  // scroll, not a press (browsers don't always fire pointercancel before the
+  // timer elapses during a slow drag).
+  const MOVE_CANCEL_PX = 10;
   function useLongPress(callback, ms = 500) {
     const timer = useRef(null);
+    const origin = useRef(null);
     const start = (e) => {
       // Only respond to primary button / touch, ignore right-click etc.
       if (e.button !== undefined && e.button !== 0) return;
       if (timer.current) clearTimeout(timer.current);
+      origin.current = { x: e.clientX, y: e.clientY };
       timer.current = setTimeout(() => { timer.current = null; callback(e); }, ms);
     };
     const cancel = () => {
       if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+      origin.current = null;
+    };
+    const move = (e) => {
+      if (!timer.current || !origin.current) return;
+      const dx = e.clientX - origin.current.x;
+      const dy = e.clientY - origin.current.y;
+      if (dx * dx + dy * dy > MOVE_CANCEL_PX * MOVE_CANCEL_PX) cancel();
     };
     useEffect(() => cancel, []);
     return {
       bind: {
         onPointerDown: start,
+        onPointerMove: move,
         onPointerUp: cancel,
         onPointerLeave: cancel,
         onPointerCancel: cancel,

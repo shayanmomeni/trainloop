@@ -528,7 +528,7 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   border-color: var(--red-border);
 }
 .sheet-action-danger:hover { background: rgba(239,68,68,0.18); }
-.long-pressable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.long-pressable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
 
 /* Profile bits */
 .cap-banner {
