@@ -296,7 +296,8 @@
 
     // FINISH = done. Drops null set slots, flags completed: true (which
     // toggles the "Workout logged" pill on the Train tab), writes garmin
-    // payload (or null on Skip), and snapshots history for any exercise that
+    // payload (Skip passes null, which keeps any previously saved payload
+    // instead of wiping it), and snapshots history for any exercise that
     // has at least one logged set — even partial sessions land in stats.
     // Editing afterwards is fully allowed; this isn't a lock.
     const handleFinish = useCallback((gdata) => {
@@ -323,7 +324,7 @@
           sessions: { ...prev.sessions, [sessionKey]: {
             ...sess,
             exercises: compactedExercises,
-            garmin: gdata,
+            garmin: gdata ?? sess.garmin ?? null,
             completed: true,
             completedAt: sess.completedAt || Date.now(),
           } },
