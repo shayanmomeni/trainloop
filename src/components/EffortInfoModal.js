@@ -36,13 +36,13 @@
             ))}
           </div>
           <div className="divider" style={{ paddingTop: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text)', letterSpacing: '0.12em', marginBottom: 10 }}>EXAMPLES (target 8-10 reps)</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>Examples (target 8-10 reps)</div>
             <div className="col gap-2" style={{ fontSize: 12 }}>
-              <div className="row gap-2"><span style={{ color: 'var(--accent-text)', fontWeight: 800, width: 50 }}>GOOD</span><span>Did 10, could have done 1 more</span></div>
-              <div className="row gap-2"><span style={{ color: 'var(--amber-text)', fontWeight: 800, width: 50 }}>LIMIT</span><span>Did 10, zero more possible</span></div>
-              <div className="row gap-2"><span style={{ color: 'var(--amber-text)', fontWeight: 800, width: 50 }}>LIMIT</span><span>Did 8, couldn't grind a 9th</span></div>
-              <div className="row gap-2"><span style={{ color: 'var(--blue-text)', fontWeight: 800, width: 50 }}>EASY</span><span>Did 10, had 3-4 more in tank</span></div>
-              <div className="row gap-2"><span style={{ color: 'var(--red-text)', fontWeight: 800, width: 50 }}>FAIL</span><span>Did 6, missed rep 7 or form broke</span></div>
+              <div className="row gap-2"><span style={{ color: 'var(--accent-text)', fontWeight: 800, width: 50 }}>Good</span><span>Did 10, could have done 1 more</span></div>
+              <div className="row gap-2"><span style={{ color: 'var(--amber-text)', fontWeight: 800, width: 50 }}>Limit</span><span>Did 10, zero more possible</span></div>
+              <div className="row gap-2"><span style={{ color: 'var(--amber-text)', fontWeight: 800, width: 50 }}>Limit</span><span>Did 8, couldn't grind a 9th</span></div>
+              <div className="row gap-2"><span style={{ color: 'var(--blue-text)', fontWeight: 800, width: 50 }}>Easy</span><span>Did 10, had 3-4 more in tank</span></div>
+              <div className="row gap-2"><span style={{ color: 'var(--red-text)', fontWeight: 800, width: 50 }}>Fail</span><span>Did 6, missed rep 7 or form broke</span></div>
             </div>
           </div>
         </div>

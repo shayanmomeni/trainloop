@@ -117,11 +117,11 @@
           <div className={cls} {...longPress.bind}>
             <div className="row between">
               <div className="row gap-3">
-                <div className="set-label">SET {setIdx + 1}</div>
+                <div className="set-label">Set {setIdx + 1}</div>
                 <div className="mono" style={{ color: 'var(--text)' }}>
                   {exercise.loadType === 'bodyweight' ? 'BW' : `${set.weight}${weightSuffix}`}
                   <span className="mute-text" style={{ margin: '0 8px' }}>×</span>
-                  {set.reps}<span className="mute-text" style={{ fontSize: 11, marginLeft: 4 }}>reps</span>
+                  {set.reps}<span className="mute-text" style={{ fontSize: 13, marginLeft: 4 }}>reps</span>
                 </div>
               </div>
               <div className="row gap-2">
@@ -143,7 +143,7 @@
 
     return (
       <div className="set-row editing">
-        <div className="section-eyebrow ws" style={{ marginBottom: 10 }}>WORKING SET {setIdx + 1}</div>
+        <div className="section-eyebrow ws" style={{ marginBottom: 10 }}>Working set {setIdx + 1}</div>
         <div className="col gap-3">
           {exercise.loadType === 'bodyweight' ? (
             <div>
@@ -163,7 +163,7 @@
                 </div>
               </div>
               {exercise.loadType === 'plate' && (
-                <div className="mute-text" style={{ fontSize: 10, marginTop: -4 }}>= {weight * 2}kg total on machine</div>
+                <div className="mute-text" style={{ fontSize: 12, marginTop: -4 }}>= {weight * 2}kg total on machine</div>
               )}
             </>
           )}

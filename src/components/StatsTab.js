@@ -17,7 +17,7 @@
   const { useState, useMemo } = React;
   const { Icon, LineChart } = window.TL.components;
   const { PROGRAM, EFFORT_LEVELS } = window.TL;
-  const { formatWeight, isoDate, parseISODate, shiftISO, dayOfWeek } = window.TL.utils;
+  const { formatWeight, isoDate, parseISODate, shiftISO, dayOfWeek, titleCase } = window.TL.utils;
   const { getActiveProgramDays, getProgramDaysById, listAllPrograms } = window.TL.blocks;
 
   // Hardcoded for now; future: pull from active block.goal or profile.targetWeightKg.
@@ -164,7 +164,7 @@
       for (const cell of calendarCells) {
         if (cell.empty) continue;
         const d = parseISODate(cell.date);
-        const label = d.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+        const label = d.toLocaleString('en-US', { month: 'short' });
         if (!seen.has(label)) { seen.add(label); labels.push(label); }
       }
       return labels;
@@ -287,10 +287,10 @@
         {/* Date range toggle */}
         <div className="row gap-2" style={{ flexWrap: 'wrap' }}>
           {[
-            { id: '7d',  label: '7 DAYS' },
-            { id: '30d', label: '30 DAYS' },
-            { id: '90d', label: '90 DAYS' },
-            { id: 'all', label: 'ALL TIME' },
+            { id: '7d',  label: '7 days' },
+            { id: '30d', label: '30 days' },
+            { id: '90d', label: '90 days' },
+            { id: 'all', label: 'All time' },
           ].map(opt => (
             <button key={opt.id} onClick={() => setRange(opt.id)}
               className={range === opt.id ? 'pill active' : 'pill'}>{opt.label}</button>
@@ -302,28 +302,28 @@
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="trendUp" size={16} color="var(--accent)" />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Beach body progress</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>target {TARGET_WEIGHT_KG}kg</span>
+            <span style={{ fontSize: 13, color: 'var(--mute)', marginLeft: 'auto' }}>target {TARGET_WEIGHT_KG}kg</span>
           </div>
           {bodyStats ? (
             <div>
               <div className="row gap-3" style={{ padding: 14, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <div>
-                  <div className="hdr-eyebrow">CURRENT</div>
+                  <div className="hdr-eyebrow">Current</div>
                   <div className="mono" style={{ fontSize: 28, fontWeight: 900, color: 'var(--text)', lineHeight: 1.1 }}>{bodyStats.current.toFixed(1)}<span style={{ fontSize: 14, color: 'var(--mute)' }}>kg</span></div>
                 </div>
                 <div>
-                  <div className="hdr-eyebrow">TO GO</div>
+                  <div className="hdr-eyebrow">To go</div>
                   <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: bodyStats.toGo > 0 ? 'var(--amber-text)' : 'var(--accent-text)' }}>
-                    {bodyStats.toGo > 0 ? '−' : '+'}{Math.abs(bodyStats.toGo).toFixed(1)}<span style={{ fontSize: 11, color: 'var(--mute)' }}>kg</span>
+                    {bodyStats.toGo > 0 ? '−' : '+'}{Math.abs(bodyStats.toGo).toFixed(1)}<span style={{ fontSize: 13, color: 'var(--mute)' }}>kg</span>
                   </div>
                 </div>
                 <div>
-                  <div className="hdr-eyebrow">WEEKLY AVG</div>
+                  <div className="hdr-eyebrow">Weekly avg</div>
                   <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: bodyStats.weeklyRate == null ? 'var(--mute)' : (bodyStats.weeklyRate < 0 ? 'var(--accent-text)' : 'var(--amber-text)') }}>
                     {bodyStats.weeklyRate == null
                       ? '—'
                       : `${bodyStats.weeklyRate > 0 ? '+' : ''}${bodyStats.weeklyRate.toFixed(2)}`
-                    }<span style={{ fontSize: 11, color: 'var(--mute)' }}>kg/wk</span>
+                    }<span style={{ fontSize: 13, color: 'var(--mute)' }}>kg/wk</span>
                   </div>
                 </div>
               </div>
@@ -334,7 +334,7 @@
                   decimals={1}
                   height={140}
                   color="var(--accent)"
-                  fillColor="rgba(163,230,53,0.06)"
+                  fillColor="rgba(14,117,105,0.06)"
                   referenceLines={[{ y: TARGET_WEIGHT_KG, color: 'var(--amber)', label: `target ${TARGET_WEIGHT_KG}kg` }]}
                 />
               </div>
@@ -351,11 +351,11 @@
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="calendar" size={16} />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Last 30 days</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>tap a day to open it</span>
+            <span style={{ fontSize: 13, color: 'var(--mute)', marginLeft: 'auto' }}>tap a day to open it</span>
           </div>
           <div style={{ padding: 12 }}>
             {monthsSpanned.length > 0 && (
-              <div className="row gap-2" style={{ fontSize: 10, fontWeight: 800, color: 'var(--mute)', letterSpacing: '0.18em', marginBottom: 8, justifyContent: 'center' }}>
+              <div className="row gap-2" style={{ fontSize: 12, fontWeight: 800, color: 'var(--mute)', marginBottom: 8, justifyContent: 'center' }}>
                 {monthsSpanned.map((m, i) => (
                   <span key={m}>{m}{i < monthsSpanned.length - 1 ? ' ·' : ''}</span>
                 ))}
@@ -373,11 +373,11 @@
                   )
               ))}
             </div>
-            <div className="row gap-3" style={{ marginTop: 10, fontSize: 10, color: 'var(--mute)', flexWrap: 'wrap' }}>
-              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-lime" />WORKOUT</span>
-              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-partial" />IN PROGRESS</span>
-              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-blue" />REST DAY</span>
-              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-gray" />EMPTY</span>
+            <div className="row gap-3" style={{ marginTop: 10, fontSize: 12, color: 'var(--mute)', flexWrap: 'wrap' }}>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-lime" />Workout</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-partial" />In progress</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-blue" />Rest day</span>
+              <span className="row gap-1" style={{ alignItems: 'center' }}><span className="cal-legend cal-gray" />Empty</span>
             </div>
           </div>
         </div>
@@ -387,7 +387,7 @@
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="barChart" size={16} />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>This week's volume</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>last 7 days · vs plan target</span>
+            <span style={{ fontSize: 13, color: 'var(--mute)', marginLeft: 'auto' }}>last 7 days · vs plan target</span>
           </div>
           <div style={{ padding: 14 }}>
             {totalSetsThisWeek === 0 ? (
@@ -400,7 +400,7 @@
                   return (
                     <div key={r.bp} className="col gap-1" style={{ paddingBottom: 4 }}>
                       <div className="row between" style={{ fontSize: 11 }}>
-                        <span style={{ color: 'var(--dim)' }}>{r.bp.toUpperCase()}</span>
+                        <span style={{ color: 'var(--dim)' }}>{titleCase(r.bp)}</span>
                         <span className="mono">
                           <span style={{ color: 'var(--text)' }}>{r.actual}</span>
                           <span style={{ color: 'var(--mute)' }}>/{r.target}</span>
@@ -414,7 +414,7 @@
                     </div>
                   );
                 })}
-                <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 6 }}>
+                <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 6 }}>
                   Green ≥ target · Amber 70–99% · Red &lt; 70%
                 </div>
               </div>
@@ -427,7 +427,7 @@
           <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
             <Icon name="trendUp" size={16} />
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Per-exercise progression</span>
-            <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>tap to expand</span>
+            <span style={{ fontSize: 13, color: 'var(--mute)', marginLeft: 'auto' }}>tap to expand</span>
           </div>
           {progressionList.length === 0 ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--mute)', fontSize: 13 }}>No history in this window.</div>
@@ -454,7 +454,7 @@
                     </button>
                     {isExpanded && (
                       <div style={{ padding: '0 12px 12px' }}>
-                        <LineChart data={series} unit={unit} decimals={1} color="var(--accent)" fillColor="rgba(163,230,53,0.06)" height={80} />
+                        <LineChart data={series} unit={unit} decimals={1} color="var(--accent)" fillColor="rgba(14,117,105,0.06)" height={80} />
                         <div className="col gap-1" style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
                           {history.slice().reverse().map((h, i) => {
                             const firstSet = h.sets?.[0];
@@ -462,10 +462,10 @@
                             const reps = (h.sets || []).map(s => s?.reps ?? '—').join(',');
                             const efforts = (h.sets || []).map(s => {
                               const eff = EFFORT_LEVELS.find(e => e.id === s?.effort);
-                              return eff?.label || (s?.effort || '—').toUpperCase();
+                              return eff?.label || titleCase(s?.effort || '—');
                             }).join('-');
                             return (
-                              <div key={`${h.date}-${i}`} className="mono" style={{ fontSize: 11, lineHeight: 1.6 }}>
+                              <div key={`${h.date}-${i}`} className="mono" style={{ fontSize: 13, lineHeight: 1.6 }}>
                                 <span style={{ color: 'var(--mute)' }}>{h.date}</span>
                                 <span style={{ color: 'var(--mute)' }}> · </span>
                                 <span style={{ color: 'var(--text)' }}>{weightLabel} × {reps}</span>
@@ -513,7 +513,7 @@
                     </div>
                   );
                 })}
-                <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 6, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 6, lineHeight: 1.5 }}>
                   Aim for the bulk in GOOD. Heavy EASY = under-loading. Heavy FAIL = too aggressive.
                 </div>
               </div>
@@ -527,7 +527,7 @@
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-soft)' }} className="row gap-2">
               <Icon name="heart" size={16} color="var(--red-text)" />
               <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Session intensity</span>
-              <span style={{ fontSize: 11, color: 'var(--mute)', marginLeft: 'auto' }}>{garminSessions.length} Garmin sessions</span>
+              <span style={{ fontSize: 13, color: 'var(--mute)', marginLeft: 'auto' }}>{garminSessions.length} Garmin sessions</span>
             </div>
             <div className="grid-2" style={{ padding: 8, gap: 6 }}>
               <div>

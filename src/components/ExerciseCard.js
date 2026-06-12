@@ -8,7 +8,7 @@
   const { useState } = React;
   const { Icon, WarmupRow, SetRow, ReplaceExerciseModal } = window.TL.components;
   const { suggestNext } = window.TL.logic;
-  const { formatWeight, isoDate } = window.TL.utils;
+  const { formatWeight, isoDate, titleCase } = window.TL.utils;
 
   function ExerciseCard({
     exercise, idx, sessionData, history, phase, viewDate,
@@ -76,11 +76,11 @@
                 <span className="code-tag">{exercise.code}</span>
                 <span className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{effEx.name}</span>
                 {replacement && (
-                  <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>CUSTOM</span>
+                  <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>Custom</span>
                 )}
               </div>
               {replacement && (
-                <div style={{ fontSize: 10, color: 'var(--mute)', marginBottom: 4 }}>
+                <div style={{ fontSize: 12, color: 'var(--mute)', marginBottom: 4 }}>
                   replaces <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
                 </div>
               )}
@@ -88,21 +88,21 @@
                 <span><span className="k">Target:</span> {effEx.sets}×{effEx.repsMin}-{effEx.repsMax}</span>
                 <span><span className="k">Rest:</span> {effEx.rest}</span>
                 {replacement && (
-                  <span style={{ color: 'var(--accent-text)', fontWeight: 700, letterSpacing: '0.1em' }}>{replacement.bodyPart.toUpperCase()}</span>
+                  <span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>{titleCase(replacement.bodyPart)}</span>
                 )}
                 {effEx.warmup && <span style={{ color: 'var(--amber-text)', fontWeight: 700 }}>⚡ Warm-up</span>}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>
+              <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 4 }}>
                 <span className="accent-text mono" style={{ fontWeight: 800 }}>{completed}/{totalSets}</span> sets logged
               </div>
             </div>
             <button
               onClick={(e) => { e.stopPropagation(); setShowReplace(true); }}
               className="btn-ghost"
-              style={{ padding: '4px 8px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: replacement ? 'var(--accent-text)' : 'var(--dim)', alignSelf: 'flex-start' }}
+              style={{ padding: '4px 8px', fontSize: 12, fontWeight: 800, color: replacement ? 'var(--accent-text)' : 'var(--dim)', alignSelf: 'flex-start' }}
               aria-label="Replace exercise"
             >
-              {replacement ? 'EDIT' : 'REPLACE'}
+              {replacement ? 'Edit' : 'Replace'}
             </button>
             <div style={{ color: 'var(--mute)', paddingTop: 2 }}>
               <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} />
@@ -121,7 +121,7 @@
 
             {last ? (
               <div className="last-box">
-                <div className="last-eyebrow">LAST SESSION ({last.date})</div>
+                <div className="last-eyebrow">Last session · {last.date}</div>
                 <div className="mono" style={{ fontSize: 13, color: 'var(--text)' }}>
                   {formatWeight(last.sets[0], effEx.loadType)} × {last.sets.map(s => s?.reps ?? '—').join(', ')} reps
                 </div>
@@ -135,7 +135,7 @@
               </div>
             ) : (
               <div className="last-box" style={{ fontSize: 12, color: 'var(--dim)' }}>
-                <span style={{ color: 'var(--mute)' }}>FIRST TIME — </span>
+                <span style={{ color: 'var(--mute)' }}>First time — </span>
                 {replacement ? 'no history yet for this custom exercise.' : 'start light, feel it, log what you do'}
               </div>
             )}
@@ -143,7 +143,7 @@
             {effEx.warmup && (
               <>
                 <div className="section-eyebrow wu">
-                  <Icon name="flame" size={12} /> WARM-UPS (do these before working sets)
+                  <Icon name="flame" size={12} /> Warm-up
                 </div>
                 <div className="col gap-2">
                   {[0.5, 0.7, 0.85].map((pct, i) => (
@@ -154,7 +154,7 @@
                   ))}
                 </div>
                 <div className="section-eyebrow ws" style={{ marginTop: 4 }}>
-                  <Icon name="activity" size={12} /> WORKING SETS
+                  <Icon name="activity" size={12} /> Working sets
                 </div>
               </>
             )}
@@ -180,13 +180,13 @@
                 <button onClick={() => setShowReason(false)} className="close"><Icon name="x" size={18} /></button>
               </div>
               <div className="row gap-2" style={{ marginBottom: 12 }}>
-                <span className="code-tag" style={{ color: 'var(--accent-text)' }}>{(suggestion.mode || '').toUpperCase()}</span>
-                <span className="code-tag">{(suggestion.phase || '').toUpperCase()} PHASE</span>
+                <span className="code-tag" style={{ color: 'var(--accent-text)' }}>{titleCase(suggestion.mode)}</span>
+                <span className="code-tag">{titleCase(suggestion.phase)} phase</span>
               </div>
               <div style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.6 }}>
                 {suggestion.reasoning}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
+              <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
                 Change this exercise's mode in <span className="mono">src/data/programs.js</span> (progressionMode field).
               </div>
               <button onClick={() => setShowReason(false)} className="btn btn-dark" style={{ width: '100%', marginTop: 14, padding: '12px' }}>Close</button>

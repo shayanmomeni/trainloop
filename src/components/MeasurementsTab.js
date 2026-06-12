@@ -59,7 +59,7 @@
             : <div style={{ width: 80, height: 80, borderRadius: 10, border: '1px dashed var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--mute)', fontSize: 22 }}>+</div>}
           <div className="col gap-2" style={{ flex: 1 }}>
             <button type="button" onClick={() => inputRef.current?.click()} className="btn btn-dark" style={{ padding: '8px 12px', fontSize: 12 }}>
-              {busy ? 'PROCESSING…' : (value ? 'REPLACE PHOTO' : 'CAPTURE PHOTO')}
+              {busy ? 'Processing…' : (value ? 'Replace photo' : 'Capture photo')}
             </button>
             {value && (
               <button type="button" onClick={() => onChange(null)} className="small-link" style={{ textAlign: 'left' }}>remove</button>
@@ -148,7 +148,7 @@
               <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="optional" />
             </div>
           </div>
-          <button onClick={save} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>SAVE MEASUREMENT</button>
+          <button onClick={save} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>Save measurement</button>
         </div>
       </div>
     );
@@ -162,12 +162,12 @@
           <div className="row between">
             <div>
               <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{entry.date}</div>
-              <div className="mono" style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2 }}>
+              <div className="mono" style={{ fontSize: 13, color: 'var(--dim)', marginTop: 2 }}>
                 {entry.weightKg != null && `${entry.weightKg}kg`}
                 {entry.bodyFatPct != null && ` · ${entry.bodyFatPct}% BF`}
                 {entry.waistCm != null && ` · waist ${entry.waistCm}cm`}
               </div>
-              {entry.notes && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4, fontStyle: 'italic' }}>"{entry.notes}"</div>}
+              {entry.notes && <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 4, fontStyle: 'italic' }}>"{entry.notes}"</div>}
             </div>
             <div className="row gap-2">
               {entry.frontPhotoBase64 && <img src={entry.frontPhotoBase64} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6 }} />}
@@ -228,7 +228,7 @@
           <div className="card card-pad">
             <div className="row between">
               <div>
-                <div className="hdr-eyebrow">LATEST · {latest.date}</div>
+                <div className="hdr-eyebrow">Latest · {latest.date}</div>
                 <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: 'var(--text)' }}>
                   {latest.weightKg ? `${latest.weightKg}kg` : '—'}
                 </div>
@@ -258,7 +258,7 @@
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Weight</span>
           </div>
           <div style={{ padding: 8 }}>
-            <LineChart data={weightSeries} unit="kg" decimals={1} color="var(--accent)" fillColor="rgba(163,230,53,0.08)" />
+            <LineChart data={weightSeries} unit="kg" decimals={1} color="var(--accent)" fillColor="rgba(14,117,105,0.07)" />
           </div>
         </div>
 
@@ -268,15 +268,15 @@
             <span style={{ fontWeight: 800, color: 'var(--text)', fontSize: 14 }}>Waist</span>
           </div>
           <div style={{ padding: 8 }}>
-            <LineChart data={waistSeries} unit="cm" decimals={1} color="var(--blue)" fillColor="rgba(59,130,246,0.08)" />
+            <LineChart data={waistSeries} unit="cm" decimals={1} color="var(--blue)" fillColor="rgba(29,111,232,0.07)" />
           </div>
         </div>
 
-        <button onClick={() => setEditing({})} className="btn btn-primary" style={{ padding: '14px' }}>+ NEW MEASUREMENT</button>
+        <button onClick={() => setEditing({})} className="btn btn-primary" style={{ padding: '14px' }}>+ New measurement</button>
 
         {entries.length > 0 && (
           <div className="col gap-2">
-            <div className="hdr-eyebrow">ALL ENTRIES</div>
+            <div className="hdr-eyebrow">All entries</div>
             {entries.map(e => (
               <MeasurementRow key={e.date} entry={e}
                 onEdit={() => setEditing(e)}

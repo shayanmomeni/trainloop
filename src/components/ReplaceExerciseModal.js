@@ -62,7 +62,7 @@
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
 
-          <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 14 }}>
+          <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 14 }}>
             Replacing: <span className="code-tag">{exercise.code}</span>{' '}
             <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
           </div>
@@ -103,7 +103,7 @@
             className="btn btn-primary"
             style={{ width: '100%', marginTop: 18, padding: '14px' }}
           >
-            {currentReplacement ? 'UPDATE REPLACEMENT' : 'SAVE REPLACEMENT'}
+            {currentReplacement ? 'Update replacement' : 'Save replacement'}
           </button>
 
           {currentReplacement && (

@@ -52,7 +52,7 @@
             <div className="row gap-2"><Icon name="heart" size={18} color="var(--red-text)" /><h2>Workout summary</h2></div>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
-          {dateLabel && <div style={{ fontSize: 11, color: 'var(--mute)', letterSpacing: '0.12em', marginBottom: 12 }}>{dateLabel.toUpperCase()}</div>}
+          {dateLabel && <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 12 }}>{dateLabel}</div>}
 
           <div className="col gap-3">
             <div>
@@ -90,7 +90,7 @@
           </div>
 
           <button onClick={save} className="btn btn-primary" style={{ width: '100%', marginTop: 18, padding: '14px' }}>
-            FINISH WORKOUT
+            Finish workout
           </button>
           <button onClick={skip} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>Finish without Garmin data</button>
         </div>

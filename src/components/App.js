@@ -9,7 +9,7 @@
     SessionBottomBar, EffortInfoModal, EndSessionModal,
   } = window.TL.components;
   const { PROGRAM } = window.TL;
-  const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
+  const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, titleCase } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
   const { ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById } = window.TL.blocks;
 
@@ -420,11 +420,11 @@
             <div>
               {tab === 'train' ? (
                 <div className="row" style={{ alignItems: 'baseline' }}>
-                  <h1 className="hdr-title">{programDay.label}</h1>
+                  <h1 className="hdr-title">{titleCase(programDay.label)}</h1>
                   {!programDay.isRest && <span className="hdr-sub">{programDay.title}</span>}
                 </div>
               ) : (
-                <h1 className="hdr-title">{tab.toUpperCase()}</h1>
+                <h1 className="hdr-title">{titleCase(tab)}</h1>
               )}
             </div>
             <div className="row gap-2">
@@ -470,7 +470,7 @@
             ].map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? 'tab-btn active' : 'tab-btn'}>
                 <Icon name={t.icon} size={20} />
-                <span className="lbl">{t.label.toUpperCase()}</span>
+                <span className="lbl">{t.label}</span>
               </button>
             ))}
           </div>

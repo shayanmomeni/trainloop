@@ -3,6 +3,7 @@
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { useState, useEffect } = React;
+  const { titleCase } = window.TL.utils;
   const { Icon, NumberStepper } = window.TL.components;
 
   function RestDayScreen({ restLog, onSaveRest }) {
@@ -41,7 +42,7 @@
           <div style={{ display: 'inline-flex', color: 'var(--mute)', marginBottom: 10 }}>
             <Icon name="coffee" size={42} />
           </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: 'var(--text)', marginBottom: 4 }}>REST DAY</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: 'var(--text)', marginBottom: 4 }}>Rest day</div>
           <div style={{ color: 'var(--dim)', fontSize: 13, maxWidth: 280, margin: '0 auto' }}>
             No gym. Walking + 12-min home routine. Couch stretch + dead bug for APT.
           </div>
@@ -68,7 +69,7 @@
             <div className="grid-4">
               {['walking', 'jogging', 'cycling', 'other'].map(a => (
                 <button key={a} onClick={() => setActivity(a)} className={activity === a ? 'activity-btn active' : 'activity-btn'}>
-                  {a.toUpperCase()}
+                  {titleCase(a)}
                 </button>
               ))}
             </div>
@@ -102,7 +103,7 @@
             <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-input" placeholder="Felt good / windy / etc" />
           </div>
           <button onClick={handleSave} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
-            {saved ? '✓ SAVED' : 'SAVE REST DAY LOG'}
+            {saved ? '✓ Saved' : 'Save rest day log'}
           </button>
         </div>
       </div>

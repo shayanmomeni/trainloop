@@ -90,8 +90,8 @@
           <div style={{ fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Export for Claude analysis</div>
           <div style={{ fontSize: 12, color: 'var(--dim)', marginBottom: 12 }}>Paste the result in our chat — I'll review progression, flag plateaus, suggest tweaks.</div>
           <div className="grid-2">
-            <button onClick={generateTextSummary} className="btn btn-dark" style={{ padding: '12px', fontWeight: 800, fontSize: 12, letterSpacing: '0.1em' }}>TEXT SUMMARY</button>
-            <button onClick={generateJsonExport} className="btn btn-dark" style={{ padding: '12px', fontWeight: 800, fontSize: 12, letterSpacing: '0.1em' }}>FULL JSON</button>
+            <button onClick={generateTextSummary} className="btn btn-dark" style={{ padding: '12px', fontWeight: 800, fontSize: 12 }}>Text summary</button>
+            <button onClick={generateJsonExport} className="btn btn-dark" style={{ padding: '12px', fontWeight: 800, fontSize: 12 }}>Full JSON</button>
           </div>
         </div>
 
@@ -101,7 +101,7 @@
               <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Generated export</span>
               <button onClick={copyToClipboard} className="copy-btn">
                 <Icon name="clipboard" size={12} />
-                {copied ? 'COPIED' : 'COPY'}
+                {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
             <pre className="export">{exportText}</pre>

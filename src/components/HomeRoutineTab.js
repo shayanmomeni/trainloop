@@ -69,14 +69,14 @@
         <div className="card card-pad">
           <div className="row between">
             <div>
-              <div className="hdr-eyebrow">TODAY</div>
+              <div className="hdr-eyebrow">Today</div>
               <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: 'var(--text)' }}>
                 {completedCount}/{HOME_ROUTINE.length} done
               </div>
               <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>{today}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div className="hdr-eyebrow">STREAK</div>
+              <div className="hdr-eyebrow">Streak</div>
               <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: streak > 0 ? 'var(--accent-text)' : 'var(--mute)' }}>
                 {streak}<span style={{ fontSize: 12, color: 'var(--mute)', fontWeight: 700, marginLeft: 4 }}>{streak === 1 ? 'day' : 'days'}</span>
               </div>
@@ -84,7 +84,7 @@
           </div>
 
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
-            <div className="hdr-eyebrow" style={{ marginBottom: 6 }}>LAST 7 DAYS</div>
+            <div className="hdr-eyebrow" style={{ marginBottom: 6 }}>Last 7 days</div>
             <div className="row gap-1" style={{ justifyContent: 'space-between' }}>
               {week.map(d => {
                 const counted = dayCounts(data.homeRoutine?.[d]);
@@ -96,7 +96,7 @@
                       background: counted ? 'var(--accent)' : 'var(--card)',
                       border: isToday ? '2px solid var(--accent-text)' : '1px solid var(--border)',
                     }} />
-                    <div style={{ fontSize: 9, color: 'var(--mute)', marginTop: 4 }}>{d.slice(-2)}</div>
+                    <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 4 }}>{d.slice(-2)}</div>
                   </div>
                 );
               })}
@@ -109,7 +109,7 @@
             const done = !!items[r.id];
             return (
               <button key={r.id} onClick={() => toggle(r.id)} className="card card-pad row between"
-                style={{ textAlign: 'left', cursor: 'pointer', borderColor: done ? 'var(--accent-border)' : undefined, background: done ? 'rgba(163,230,53,0.05)' : undefined }}>
+                style={{ textAlign: 'left', cursor: 'pointer', borderColor: done ? 'var(--accent-border)' : undefined, background: done ? 'rgba(14,117,105,0.05)' : undefined }}>
                 <div className="row gap-3">
                   <div className={done ? 'toggle-box on' : 'toggle-box'}>
                     <Icon name="check" size={22} />
@@ -117,13 +117,13 @@
                   <div>
                     <div className="row gap-2" style={{ alignItems: 'baseline' }}>
                       <span style={{ fontWeight: 700, color: 'var(--text)' }}>{r.name}</span>
-                      {r.priority && <span className="code-tag" style={{ color: 'var(--accent-text)' }}>STREAK</span>}
+                      {r.priority && <span className="code-tag" style={{ color: 'var(--accent-text)' }}>Streak</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{r.detail}</div>
+                    <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 2 }}>{r.detail}</div>
                   </div>
                 </div>
                 {done && items[r.id] && (
-                  <div className="mono" style={{ fontSize: 10, color: 'var(--mute)' }}>
+                  <div className="mono" style={{ fontSize: 12, color: 'var(--mute)' }}>
                     {new Date(items[r.id]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </div>
                 )}

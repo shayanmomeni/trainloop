@@ -80,10 +80,10 @@
   window.TL.DAY_ORDER = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
   window.TL.EFFORT_LEVELS = [
-    { id: 'easy',   label: 'EASY',  sub: '3+ in tank',  cls: 'easy' },
-    { id: 'good',   label: 'GOOD',  sub: '1-2 in tank', cls: 'good' },
-    { id: 'limit',  label: 'LIMIT', sub: '0 in tank',   cls: 'limit' },
-    { id: 'failed', label: 'FAIL',  sub: 'broke form',  cls: 'fail' },
+    { id: 'easy',   label: 'Easy',  sub: '3+ in tank',  cls: 'easy' },
+    { id: 'good',   label: 'Good',  sub: '1-2 in tank', cls: 'good' },
+    { id: 'limit',  label: 'Limit', sub: '0 in tank',   cls: 'limit' },
+    { id: 'failed', label: 'Fail',  sub: 'broke form',  cls: 'fail' },
   ];
 
   // 12-minute daily mobility routine. priority=true items drive the streak:

@@ -28,7 +28,7 @@
     return (
       <div className="gate">
         <form className="gate-card" onSubmit={submit}>
-          <div className="gate-eyebrow">TRAINLOOP</div>
+          <div className="gate-eyebrow">TrainLoop</div>
           <h1 className="gate-title">train<span className="accent">.</span>loop</h1>
           <input
             ref={inputRef}
@@ -41,7 +41,7 @@
             inputMode="text"
           />
           <div className="gate-err">{err && '✗ try again'}</div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '14px', marginTop: 8 }}>ENTER</button>
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '14px', marginTop: 8 }}>Enter</button>
           <div className="gate-hint">personal workout tracker</div>
         </form>
       </div>

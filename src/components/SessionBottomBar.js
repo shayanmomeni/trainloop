@@ -32,11 +32,11 @@
         <div className="session-bar-inner">
           <div className="row gap-3">
             <div className="stat-mini">
-              <div className="k">SETS</div>
+              <div className="k">Sets</div>
               <div className="v">{totalSets}<span className="sub">/{targetSets}</span></div>
             </div>
             <div className="stat-mini">
-              <div className="k">TIME</div>
+              <div className="k">Time</div>
               <div className="v">{duration}<span className="sub">min</span></div>
             </div>
           </div>
@@ -46,11 +46,11 @@
             </div>
           </div>
           {allDone ? (
-            <button onClick={onMarkComplete} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 11, letterSpacing: '0.1em' }}>FINISH WORKOUT</button>
+            <button onClick={onMarkComplete} className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 11 }}>Finish workout</button>
           ) : totalSets > 0 ? (
             <div className="row gap-2" style={{ alignItems: 'center' }}>
               <span style={{ color: 'var(--accent-text)', fontFamily: 'ui-monospace', fontWeight: 800, fontSize: 13 }}>{pct}%</span>
-              <button onClick={onMarkComplete} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, letterSpacing: '0.1em' }}>FINISH</button>
+              <button onClick={onMarkComplete} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10 }}>Finish</button>
             </div>
           ) : (
             <div style={{ color: 'var(--accent-text)', fontFamily: 'ui-monospace', fontWeight: 800, fontSize: 14 }}>{pct}%</div>

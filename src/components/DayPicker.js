@@ -3,6 +3,7 @@
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { PROGRAM, DAY_ORDER } = window.TL;
+  const { titleCase } = window.TL.utils;
 
   function DayPicker({ day, onChange, program }) {
     const programDays = program || PROGRAM;
@@ -13,7 +14,7 @@
           const active = day === d;
           const cls = active ? 'pill active' : meta?.isRest ? 'pill rest' : 'pill';
           return (
-            <button key={d} onClick={() => onChange(d)} className={cls}>{meta?.code || d.slice(0, 3).toUpperCase()}</button>
+            <button key={d} onClick={() => onChange(d)} className={cls}>{titleCase(meta?.code || d.slice(0, 3))}</button>
           );
         })}
       </div>

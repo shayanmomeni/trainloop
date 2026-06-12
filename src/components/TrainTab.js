@@ -39,8 +39,8 @@
             <span className="truncate">{dateLabel}</span>
             {!onToday && (
               <button onClick={onGoToday} className="btn-ghost"
-                style={{ padding: '2px 8px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-text)', border: '1px solid var(--accent-border)', borderRadius: 6 }}>
-                TODAY
+                style={{ padding: '2px 8px', fontSize: 12, fontWeight: 800, color: 'var(--accent-text)', border: '1px solid var(--accent-border)', borderRadius: 6 }}>
+                Today
               </button>
             )}
           </div>
@@ -57,7 +57,7 @@
               No session logged for this date.
             </div>
             <button onClick={onAddSession} className="btn btn-primary" style={{ padding: '12px 18px' }}>
-              + ADD WORKOUT
+              + Add workout
             </button>
           </div>
         ) : (

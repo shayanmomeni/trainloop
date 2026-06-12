@@ -7,7 +7,7 @@
   const { useState, useEffect, useMemo, useRef } = React;
   const { Icon, NumberStepper, EditDeleteSheet, MeasurementsTab } = window.TL.components;
   const { PROGRAM } = window.TL;
-  const { isoDate } = window.TL.utils;
+  const { isoDate, titleCase } = window.TL.utils;
   const { HISTORY_CAP, HISTORY_WARN_AT, INITIAL_DATA } = window.TL.storage;
   const {
     listBlocks, getActiveBlock, summarizeBlock, dayOfBlock, lengthOfBlock,
@@ -89,12 +89,12 @@
       <div className="card card-pad">
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <div className="flex-1">
-            <div className="hdr-eyebrow">PROFILE</div>
+            <div className="hdr-eyebrow">Profile</div>
             <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, color: 'var(--text)' }}>{profile.name || 'You'}</div>
             <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>{profileBits || 'Add age and height →'}</div>
           </div>
           <button onClick={onEditProfile} className="btn btn-dark row gap-1"
-            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', alignItems: 'center' }}>
+            style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800, alignItems: 'center' }}>
             <Icon name="edit" size={12} />
             EDIT
           </button>
@@ -113,7 +113,7 @@
                 <span style={{ color: 'var(--text)', fontWeight: 700 }}>{parts.join(' · ')}</span>
               </div>
               {activeBlock.goal && (
-                <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{activeBlock.goal}</div>
+                <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 2 }}>{activeBlock.goal}</div>
               )}
             </div>
           );
@@ -154,7 +154,7 @@
             </div>
           </div>
           <button onClick={() => { onSave({ name: name.trim() || null, age: +age || null, heightCm: +heightCm || null }); onClose(); }}
-            className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>SAVE</button>
+            className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>Save</button>
         </div>
       </div>
     );
@@ -175,7 +175,7 @@
               <strong style={{ color: 'var(--text)' }}>{name}</strong> has {entry.count} sessions logged (cap is {HISTORY_CAP}). Export the full JSON before the oldest entries roll off.
             </div>
             <div className="row gap-2" style={{ marginTop: 10 }}>
-              <button onClick={onExport} className="btn btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>EXPORT NOW</button>
+              <button onClick={onExport} className="btn btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>Export now</button>
               <button onClick={onDismiss} className="btn btn-dark" style={{ padding: '8px 14px', fontSize: 12 }}>Dismiss</button>
             </div>
           </div>
@@ -199,7 +199,7 @@
           <div className="row between" style={{ alignItems: 'center' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: 14 }}>{title}</div>
-              {summary && <div className="truncate" style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{summary}</div>}
+              {summary && <div className="truncate" style={{ fontSize: 13, color: 'var(--mute)', marginTop: 2 }}>{summary}</div>}
             </div>
             <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
           </div>
@@ -328,25 +328,25 @@
             <span>{formDate}</span>
             {formDate !== today && (
               <button onClick={() => setFormDate(today)} className="small-link"
-                style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-text)' }}>
-                ← TODAY
+                style={{ fontSize: 12, fontWeight: 800, color: 'var(--accent-text)' }}>
+                ← Today
               </button>
             )}
             {imported && (
-              <span style={{ fontSize: 10, color: 'var(--accent-text)', fontWeight: 800, letterSpacing: '0.1em', border: '1px solid var(--accent-border)', borderRadius: 6, padding: '2px 6px', background: 'rgba(163,230,53,0.08)' }}>
-                ✓ IMPORTED FROM CLAUDE · REVIEW + SAVE
+              <span style={{ fontSize: 12, color: 'var(--accent-text)', fontWeight: 800, border: '1px solid var(--accent-border)', borderRadius: 6, padding: '2px 6px', background: 'rgba(14,117,105,0.07)' }}>
+                ✓ Imported from Claude · review + save
               </span>
             )}
           </div>
           <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
-            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
-            {importOpen ? 'CLOSE' : '+ IMPORT FROM CLAUDE'}
+            style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>
+            {importOpen ? 'Close' : '+ Import from Claude'}
           </button>
         </div>
 
         {importOpen && (
-          <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
-            <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+          <div className="col gap-2" style={{ background: 'rgba(14,117,105,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--dim)' }}>
               Paste JSON: <span className="mono">{'{"date":"2026-05-17","activeKcal":650,"totalKcal":2400,"steps":8200,"restingHr":58,"hrvStatus":"balanced","bodyBattery":72,"sleepHours":7.2,"caloriesEaten":1850,"notes":""}'}</span>
             </div>
             <textarea
@@ -413,15 +413,15 @@
         </div>
         <button onClick={save} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
           {savedFlash ? '✓ SAVED' : (imported
-            ? (formDate === today ? 'CONFIRM & SAVE TODAY' : `CONFIRM & SAVE ${formDate}`)
+            ? (formDate === today ? 'Confirm & save today' : `Confirm & save ${formDate}`)
             : (existing
-                ? (formDate === today ? 'UPDATE TODAY' : `UPDATE ${formDate}`)
-                : (formDate === today ? 'SAVE TODAY' : `SAVE ${formDate}`)))}
+                ? (formDate === today ? 'Update today' : `Update ${formDate}`)
+                : (formDate === today ? 'Save today' : `Save ${formDate}`)))}
         </button>
 
         {recent.length > 0 && (
           <div style={{ paddingTop: 8, borderTop: '1px solid var(--border-soft)' }}>
-            <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>RECENT</div>
+            <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>Recent</div>
             <div className="col gap-2">
               {recent.map(r => {
                 const balance = (r.caloriesEaten || 0) - (r.totalKcal || 0);
@@ -444,7 +444,7 @@
   // -- blocks -----------------------------------------------------------------
 
   function BlockCard({ block, summary, isActive, onTap }) {
-    const goalType = (block.phase || 'cut').toUpperCase();
+    const goalType = titleCase(block.phase || 'cut');
     return (
       <button onClick={() => onTap(block)} className="card card-pad block-card" style={{ textAlign: 'left', width: '100%', border: isActive ? '1px solid var(--accent-border)' : undefined }}>
         <div className="row between">
@@ -452,14 +452,14 @@
             <div className="row gap-2" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: 'var(--text)', fontSize: 14 }}>{block.name}</span>
               <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType}</span>
-              {isActive && <span className="code-tag" style={{ color: 'var(--amber-text)', borderColor: 'var(--amber-border)' }}>ACTIVE</span>}
+              {isActive && <span className="code-tag" style={{ color: 'var(--amber-text)', borderColor: 'var(--amber-border)' }}>Active</span>}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
+            <div style={{ fontSize: 13, color: 'var(--mute)' }}>
               {block.startDate || '—'} → {block.endDate || 'ongoing'}
               {block.goal && ` · ${block.goal}`}
             </div>
           </div>
-          <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--dim)' }}>
+          <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--dim)' }}>
             <div>{summary.sessions} sessions</div>
             <div>{summary.totalSets} sets</div>
           </div>
@@ -549,7 +549,7 @@
             <div>
               <div className="label">Name</div>
               <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoFocus className="text-input" placeholder="e.g. Beach Body Cut v3" style={{ minHeight: 44 }} />
-              {!canSave && <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 4 }}>Required — pick a name that describes this block.</div>}
+              {!canSave && <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 4 }}>Required — pick a name that describes this block.</div>}
             </div>
 
             {/* 2. Goal type — chip row, default Cut */}
@@ -557,7 +557,7 @@
               <div className="label">Goal type</div>
               <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                 {['cut', 'maintenance', 'bulk', 'recomp', 'strength', 'hypertrophy'].map(p => (
-                  <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'} style={{ minHeight: 44 }}>{p.toUpperCase()}</button>
+                  <button key={p} onClick={() => setPhase(p)} className={phase === p ? 'activity-btn active' : 'activity-btn'} style={{ minHeight: 44 }}>{titleCase(p)}</button>
                 ))}
               </div>
             </div>
@@ -571,7 +571,7 @@
                   <div style={{ padding: '12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14 }}>
                     <div style={{ fontWeight: 700 }}>{currentPlan?.name}{currentPlan?.builtin ? ' (built-in)' : ''}</div>
                     {currentPlan?.description && (
-                      <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>{currentPlan.description}</div>
+                      <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 2 }}>{currentPlan.description}</div>
                     )}
                   </div>
                   <button onClick={() => setPlanExpanded(true)} className="small-link" style={{ alignSelf: 'flex-start', fontSize: 12 }}>
@@ -590,8 +590,8 @@
                       Import new plan (JSON) →
                     </button>
                   ) : (
-                    <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
-                      <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+                    <div className="col gap-2" style={{ background: 'rgba(14,117,105,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+                      <div style={{ fontSize: 13, color: 'var(--dim)' }}>
                         Paste plan JSON: <span className="mono">{'{"name":"...","days":{...}}'}</span>
                       </div>
                       <textarea
@@ -621,7 +621,7 @@
               <div>
                 <div className="label">End date</div>
                 <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-input" placeholder="ongoing" style={{ minHeight: 44 }} />
-                {!endDate && <div style={{ fontSize: 10, color: 'var(--mute)', marginTop: 2 }}>Leave blank for ongoing</div>}
+                {!endDate && <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 2 }}>Leave blank for ongoing</div>}
               </div>
             </div>
 
@@ -650,10 +650,10 @@
             deleteStep === 0 ? (
               <button onClick={() => setDeleteStep(1)} className="btn btn-dark"
                 style={{ width: '100%', marginTop: 8, padding: '10px', color: 'var(--red-text)', borderColor: 'var(--red-border)', fontSize: 12 }}>
-                DELETE PHASE
+                Delete phase
               </button>
             ) : (
-              <div className="col gap-2" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12, marginTop: 8 }}>
+              <div className="col gap-2" style={{ background: 'rgba(217,52,43,0.07)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12, marginTop: 8 }}>
                 <div style={{ fontSize: 12, color: 'var(--text)' }}>
                   Delete <strong>{initial.name}</strong>? Sessions/rest-days stay in your data but become Unassigned (you can reassign them below).
                 </div>
@@ -678,7 +678,7 @@
       setPickedPlan(block.programRef || BUILTIN_PROGRAM_ID);
     }, [open, block?.id]);
     if (!open || !block) return null;
-    const goalType = (block.phase || 'cut').toUpperCase();
+    const goalType = titleCase(block.phase || 'cut');
     const currentPlan = getProgramObjectById(data, block.programRef);
     const availablePlans = listAllPrograms(data);
     const applyPlanChange = () => {
@@ -718,7 +718,7 @@
             </div>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 12 }}>
             {block.startDate || '—'} → {block.endDate || 'ongoing'}
             {block.goal && ` · ${block.goal}`}
           </div>
@@ -729,7 +729,7 @@
             {!pickingPlan ? (
               <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 10, color: 'var(--mute)', letterSpacing: '0.12em', fontWeight: 700 }}>WORKOUT PLAN</div>
+                  <div style={{ fontSize: 12, color: 'var(--mute)', fontWeight: 700 }}>Workout plan</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginTop: 2 }} className="truncate">
                     {currentPlan?.name || 'built-in'}{currentPlan?.builtin ? ' (built-in)' : ''}
                   </div>
@@ -740,7 +740,7 @@
               </div>
             ) : (
               <div className="col gap-2">
-                <div style={{ fontSize: 10, color: 'var(--mute)', letterSpacing: '0.12em', fontWeight: 700 }}>WORKOUT PLAN</div>
+                <div style={{ fontSize: 12, color: 'var(--mute)', fontWeight: 700 }}>Workout plan</div>
                 <select value={pickedPlan} onChange={(e) => setPickedPlan(e.target.value)} className="select-input" style={{ minHeight: 44 }}>
                   {availablePlans.map(p => (
                     <option key={p.id} value={p.id}>{p.name}{p.builtin ? ' (built-in)' : ''}</option>
@@ -768,9 +768,9 @@
           </div>
 
           <div className="grid-3" style={{ marginBottom: 12 }}>
-            <div className="stat-card"><div className="stat-eyebrow">SESSIONS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.sessions}</div></div>
-            <div className="stat-card"><div className="stat-eyebrow">REST DAYS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.restDays}</div></div>
-            <div className="stat-card"><div className="stat-eyebrow">TOTAL SETS</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.totalSets}</div></div>
+            <div className="stat-card"><div className="stat-eyebrow">Sessions</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.sessions}</div></div>
+            <div className="stat-card"><div className="stat-eyebrow">Rest days</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.restDays}</div></div>
+            <div className="stat-card"><div className="stat-eyebrow">Total sets</div><div className="stat-val" style={{ fontSize: 22 }}>{summary.totalSets}</div></div>
           </div>
           <button onClick={() => onEditBlock(block)} className="btn btn-dark" style={{ width: '100%', padding: '10px', fontSize: 12, marginBottom: 12 }}>Edit phase</button>
           <div className="hdr-eyebrow" style={{ marginBottom: 8 }}>Logged days</div>
@@ -795,8 +795,8 @@
         <div className="row between">
           <div>
             <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{entry.date}</div>
-            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
-              {(entry.day || '').toUpperCase()} · rest{entry.activity ? ` · ${entry.activity}` : ''}{entry.duration ? ` · ${entry.duration}min` : ''}
+            <div style={{ fontSize: 13, color: 'var(--mute)' }}>
+              {titleCase(entry.day || '')} · rest{entry.activity ? ` · ${entry.activity}` : ''}{entry.duration ? ` · ${entry.duration}min` : ''}
               {entry.homeRoutine ? ' · ✓home' : ''}
             </div>
           </div>
@@ -815,7 +815,7 @@
           <div className="row between">
             <div>
               <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{session.date}</div>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>{session.day?.toUpperCase()} · {totalSets} sets{session.garmin?.duration ? ` · ${session.garmin.duration}min` : ''}</div>
+              <div style={{ fontSize: 13, color: 'var(--mute)' }}>{titleCase(session.day || '')} · {totalSets} sets{session.garmin?.duration ? ` · ${session.garmin.duration}min` : ''}</div>
             </div>
             <Icon name="chevronDown" size={16} />
           </div>
@@ -823,7 +823,7 @@
         <EditDeleteSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          label={`${session.date} (${session.day?.toUpperCase()})`}
+          label={`${session.date} (${titleCase(session.day || '')})`}
           onDelete={onDelete}
         />
       </>
@@ -895,14 +895,14 @@
         <div className="row between">
           <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--text)' }}>Workout plans</span>
           <button onClick={() => setImportOpen(v => !v)} className="btn btn-dark"
-            style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
-            {importOpen ? 'CLOSE' : '+ IMPORT PLAN (JSON)'}
+            style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>
+            {importOpen ? 'Close' : '+ Import plan (JSON)'}
           </button>
         </div>
 
         {importOpen && (
-          <div className="col gap-2" style={{ background: 'rgba(163,230,53,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
-            <div style={{ fontSize: 11, color: 'var(--dim)' }}>
+          <div className="col gap-2" style={{ background: 'rgba(14,117,105,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--dim)' }}>
               Paste a workout plan JSON. Required shape:
               <span className="mono"> {'{"name":"...","description":"...","days":{"saturday":{"code":"...","label":"...","title":"...","exercises":[{"id":"...","code":"...","name":"...","sets":4,"repsMin":6,"repsMax":10,"rest":"...","loadType":"stack|plate|dumbbell|bodyweight","bodyPart":"chest","progressionMode":"reps_first","warmup":true,"note":""}]}}}'}</span>
             </div>
@@ -915,7 +915,7 @@
             />
             {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {importErr}</div>}
             <div className="row gap-2">
-              <button onClick={doImport} className="btn btn-primary flex-1" style={{ padding: '10px' }}>VALIDATE + SAVE</button>
+              <button onClick={doImport} className="btn btn-primary flex-1" style={{ padding: '10px' }}>Validate + save</button>
               <button onClick={() => { setImportOpen(false); setImportText(''); setImportErr(''); }} className="btn btn-dark" style={{ padding: '10px 14px' }}>Cancel</button>
             </div>
           </div>
@@ -928,19 +928,19 @@
               <div key={p.id} className="card card-pad" style={{ padding: 12 }}>
                 <div className="row gap-2" style={{ marginBottom: 4, alignItems: 'baseline' }}>
                   <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{p.name}</span>
-                  {p.builtin && <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>BUILT-IN</span>}
+                  {p.builtin && <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>Built-in</span>}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 8 }}>
+                <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 8 }}>
                   {count} exercise{count === 1 ? '' : 's'}{p.description ? ` · ${p.description}` : ''}
                 </div>
                 <div className="row gap-2">
                   {!p.builtin && (
-                    <button onClick={() => setEditing(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>EDIT</button>
+                    <button onClick={() => setEditing(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>Edit</button>
                   )}
-                  <button onClick={() => doExport(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>EXPORT JSON</button>
+                  <button onClick={() => doExport(p)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>Export JSON</button>
                   {!p.builtin && (
                     <button onClick={() => setDeleting(p)} className="btn btn-dark"
-                      style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>DELETE</button>
+                      style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800, color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>Delete</button>
                   )}
                 </div>
               </div>
@@ -976,7 +976,7 @@
             <h2>Edit plan</h2>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 12 }}>
             Re-import as new JSON to change the day/exercise schema.
           </div>
           <div className="col gap-3">
@@ -989,7 +989,7 @@
               <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="text-input" placeholder="optional" />
             </div>
           </div>
-          <button onClick={save} disabled={!name.trim()} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>SAVE</button>
+          <button onClick={save} disabled={!name.trim()} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '14px' }}>Save</button>
         </div>
       </div>
     );
@@ -1040,7 +1040,7 @@
           </div>
 
           {usedBy.length > 0 && (
-            <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid var(--amber-border)', borderRadius: 10, padding: 12, marginBottom: 12 }}>
+            <div style={{ background: 'rgba(185,110,0,0.07)', border: '1px solid var(--amber-border)', borderRadius: 10, padding: 12, marginBottom: 12 }}>
               <div style={{ fontSize: 12, color: 'var(--amber-text)', fontWeight: 800, marginBottom: 6 }}>
                 ⚠ {usedBy.length} phase{usedBy.length === 1 ? '' : 's'} use{usedBy.length === 1 ? 's' : ''} this plan
               </div>
@@ -1077,20 +1077,20 @@
     return (
       <div className="card card-pad" style={{ padding: 12, borderColor: 'var(--amber-border)' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{session.date}</div>
-        <div style={{ fontSize: 11, color: 'var(--mute)', marginTop: 2 }}>
-          {session.day?.toUpperCase()} · {totalSets} sets · was in <span className="mono" style={{ color: 'var(--dim)' }}>{session.blockId}</span>
+        <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 2 }}>
+          {titleCase(session.day || '')} · {totalSets} sets · was in <span className="mono" style={{ color: 'var(--dim)' }}>{session.blockId}</span>
         </div>
         <div className="row gap-2" style={{ marginTop: 8 }}>
           {!picking ? (
             <>
               <button onClick={() => setPicking(true)} disabled={blocks.length === 0}
-                className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
-                REASSIGN
+                className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>
+                Reassign
               </button>
               <button onClick={onDelete}
                 className="btn btn-dark"
-                style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>
-                DELETE SESSION
+                style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800, color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>
+                Delete session
               </button>
             </>
           ) : (
@@ -1099,7 +1099,7 @@
                 {blocks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
               <button onClick={() => { if (pickedId) { onReassign(pickedId); setPicking(false); } }}
-                className="btn btn-primary" style={{ padding: '6px 10px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em' }}>
+                className="btn btn-primary" style={{ padding: '6px 10px', fontSize: 12, fontWeight: 800 }}>
                 MOVE
               </button>
               <button onClick={() => setPicking(false)} className="btn btn-dark" style={{ padding: '6px 10px', fontSize: 10 }}>×</button>
@@ -1118,12 +1118,12 @@
     const len = lengthOfBlock(block);
     const goalType = block.phase || 'cut';
     return (
-      <div className="card" style={{ padding: 16, borderColor: 'var(--accent-border)', background: 'rgba(163,230,53,0.05)', boxShadow: '0 1px 0 rgba(163,230,53,0.15)' }}>
+      <div className="card" style={{ padding: 16, borderColor: 'var(--accent-border)', background: 'rgba(14,117,105,0.05)', boxShadow: '0 1px 0 rgba(14,117,105,0.12)' }}>
         <div className="hdr-eyebrow">Active phase</div>
         <button onClick={() => onDrillIn?.(block)} style={{ width: '100%', background: 'transparent', border: 'none', textAlign: 'left', padding: 0, color: 'var(--text)', cursor: 'pointer' }}>
           <div className="row gap-2" style={{ alignItems: 'baseline', marginTop: 6, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text)' }}>{block.name}</span>
-            <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType.toUpperCase()}</span>
+            <span className="code-tag" style={{ color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>{goalType}</span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4 }}>
             Day {dayN || 1}{len ? ` of ${len}` : ''}
@@ -1264,9 +1264,9 @@
           <div className="col gap-2" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
             <div className="row between">
               <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--amber-text)' }}>Unassigned sessions</span>
-              <span style={{ fontSize: 11, color: 'var(--mute)' }}>{orphanedSessions.length}</span>
+              <span style={{ fontSize: 13, color: 'var(--mute)' }}>{orphanedSessions.length}</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--mute)' }}>
+            <div style={{ fontSize: 13, color: 'var(--mute)' }}>
               Their block was deleted. Pick a new block or delete the session.
             </div>
             {orphanedSessions.map(s => (
@@ -1335,7 +1335,7 @@
     return (
       <div className="col gap-2">
         {recent.map((r, i) => (
-          <div key={i} className="row between mono" style={{ fontSize: 11, paddingTop: i === 0 ? 0 : 6, borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }}>
+          <div key={i} className="row between mono" style={{ fontSize: 13, paddingTop: i === 0 ? 0 : 6, borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }}>
             <span style={{ color: 'var(--mute)' }}>{r.date}</span>
             <span style={{ color: 'var(--dim)', textAlign: 'right' }}>
               {r.activity} · {r.duration || 0}min · {r.steps || 0} steps{r.homeRoutine ? ' · ✓home' : ''}
@@ -1380,16 +1380,16 @@
 
     return (
       <div className="col gap-3">
-        <button onClick={doExport} className="btn btn-dark" style={{ padding: '12px' }}>EXPORT ALL DATA (JSON)</button>
-        <button onClick={() => setImporting(true)} className="btn btn-dark" style={{ padding: '12px' }}>IMPORT DATA (JSON)</button>
+        <button onClick={doExport} className="btn btn-dark" style={{ padding: '12px' }}>Export all data (JSON)</button>
+        <button onClick={() => setImporting(true)} className="btn btn-dark" style={{ padding: '12px' }}>Import data (JSON)</button>
         {clearStep === 0 ? (
-          <button onClick={doClear} className="btn btn-dark" style={{ padding: '12px', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>CLEAR ALL DATA</button>
+          <button onClick={doClear} className="btn btn-dark" style={{ padding: '12px', color: 'var(--red-text)', borderColor: 'var(--red-border)' }}>Clear all data</button>
         ) : (
-          <div className="col gap-2" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12 }}>
+          <div className="col gap-2" style={{ background: 'rgba(217,52,43,0.07)', border: '1px solid var(--red-border)', borderRadius: 10, padding: 12 }}>
             <div style={{ fontSize: 12, color: 'var(--text)' }}>This wipes every session, history entry, measurement, and block. Are you sure?</div>
             <div className="row gap-2">
               <button onClick={() => setClearStep(0)} className="btn btn-dark flex-1" style={{ padding: '10px' }}>Cancel</button>
-              <button onClick={doClear} className="btn flex-1" style={{ padding: '10px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>WIPE EVERYTHING</button>
+              <button onClick={doClear} className="btn flex-1" style={{ padding: '10px', background: 'var(--red)', color: '#fff', fontWeight: 800 }}>Wipe everything</button>
             </div>
           </div>
         )}
@@ -1405,7 +1405,7 @@
               <textarea value={importText} onChange={(e) => setImportText(e.target.value)} placeholder='{"sessions": {...}, ...}'
                 className="text-input" style={{ minHeight: 200, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }} />
               {importErr && <div style={{ color: 'var(--red-text)', fontSize: 12, marginTop: 8 }}>✗ {importErr}</div>}
-              <button onClick={doImport} className="btn btn-primary" style={{ width: '100%', marginTop: 12, padding: '12px' }}>PARSE + REPLACE</button>
+              <button onClick={doImport} className="btn btn-primary" style={{ width: '100%', marginTop: 12, padding: '12px' }}>Parse + replace</button>
             </div>
           </div>
         )}

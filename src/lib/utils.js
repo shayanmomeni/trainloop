@@ -27,6 +27,14 @@
     return isoDate(d);
   }
 
+  // Display-only: "LEGS A" / "thursday" → "Legs A" / "Thursday". The Chalk
+  // redesign removes all-caps app-wide (machine codes excepted).
+  function titleCase(s) {
+    return String(s ?? '')
+      .toLowerCase()
+      .replace(/(^|[\s_-])(\S)/g, (m, sep, ch) => (sep === '_' || sep === '-' ? ' ' : sep) + ch.toUpperCase());
+  }
+
   function formatWeight(set, loadType) {
     if (!set || set.weight == null) return '—';
     const w = set.weight;
@@ -36,5 +44,5 @@
     return `${w}kg`;
   }
 
-  window.TL.utils = { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, formatWeight };
+  window.TL.utils = { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, formatWeight, titleCase };
 })();
