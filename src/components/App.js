@@ -187,8 +187,9 @@
         }
         prev = { ...prev, sessions };
         if (!sess) return prev;
-        // Support out-of-bounds setIdx — once FINISH has compacted the array,
-        // editable "ghost" slots beyond the stored length need to be writable.
+        // Support out-of-bounds setIdx — sessions finished before FINISH
+        // stopped compacting null slots have shorter stored arrays, so
+        // editable "ghost" slots beyond the stored length stay writable.
         const newExercises = sess.exercises.map((ex, i) => {
           if (i !== exIdx) return ex;
           const newSets = [...(ex.sets || [])];
@@ -288,36 +289,33 @@
       });
     }, [sessionKey, updateData]);
 
-    // FINISH = done. Drops null set slots, flags completed: true (which
-    // toggles the "Workout logged" pill on the Train tab), writes garmin
-    // payload (Skip passes null, which keeps any previously saved payload
-    // instead of wiping it), and snapshots history for any exercise that
-    // has at least one logged set — even partial sessions land in stats.
-    // Editing afterwards is fully allowed; this isn't a lock.
+    // FINISH = done. Flags completed: true (which toggles the "Workout
+    // logged" pill on the Train tab), writes garmin payload (Skip passes
+    // null, which keeps any previously saved payload instead of wiping it),
+    // and snapshots history for any exercise that has at least one logged
+    // set — even partial sessions land in stats. Set arrays keep their null
+    // slots so positions (e.g. "skipped set 2 of 4") survive; read sites
+    // filter nulls. Editing afterwards is fully allowed; this isn't a lock.
     const handleFinish = useCallback((gdata) => {
       updateData(prev => {
         const sess = prev.sessions[sessionKey];
         if (!sess) return prev;
-        const compactedExercises = (sess.exercises || []).map(ex => ({
-          ...ex,
-          sets: (ex.sets || []).filter(Boolean),
-        }));
         const today = viewDate;
         let history = prev.history || {};
-        compactedExercises.forEach((ex, i) => {
+        (sess.exercises || []).forEach((ex, i) => {
           const def = programDay?.exercises?.[i];
-          if (!def || !ex.sets.length) return;
+          const filledSets = (ex.sets || []).filter(Boolean);
+          if (!def || !filledSets.length) return;
           const histKey = historyKeyFor(def, ex);
           const existing = history[histKey] || [];
           const filtered = existing.filter(h => h.date !== today);
-          const updated = sortAndCapHistory([...filtered, historyEntryFor(def, ex, today, ex.sets)]);
+          const updated = sortAndCapHistory([...filtered, historyEntryFor(def, ex, today, filledSets)]);
           history = { ...history, [histKey]: updated };
         });
         return {
           ...prev,
           sessions: { ...prev.sessions, [sessionKey]: {
             ...sess,
-            exercises: compactedExercises,
             garmin: gdata ?? sess.garmin ?? null,
             completed: true,
             completedAt: sess.completedAt || Date.now(),
