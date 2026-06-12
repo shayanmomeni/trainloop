@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays } = window.TL.blocks;
+  const { ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -78,11 +78,22 @@
     // Active program's days come from the active block's programRef. Built-in
     // PROGRAM is the fallback when no block / no programRef matches.
     const activeProgramDays = data ? getActiveProgramDays(data) : PROGRAM;
-    const programDay = activeProgramDays?.[day] || PROGRAM[day];
     const today = isoDate();
     const isToday = viewDate === today;
     const sessionKey = `${viewDate}:${day}`;
     const restKey = `${viewDate}:${day}`;
+    const session = data?.sessions?.[sessionKey];
+    const restLog = data?.restDays?.[restKey];
+    // A logged session is always interpreted through the program it was
+    // created under (session.programRef) — both for rendering and for the
+    // history writes below. The ACTIVE program only applies to days with no
+    // session yet; otherwise changing a phase's plan mid-phase would
+    // positionally misalign old sessions' exercises and snapshot their sets
+    // under the wrong exercise ids.
+    const sessionProgramDay = (data && session?.programRef)
+      ? getProgramDaysById(data, session.programRef)?.[day]
+      : null;
+    const programDay = sessionProgramDay || activeProgramDays?.[day] || PROGRAM[day];
 
     // Sessions are now created LAZILY on first set/warm-up save (see
     // makeFreshSession + handleSetSave/handleWarmupSave below). The previous
@@ -144,9 +155,6 @@
       setDay(dayKey);
       setTab('train');
     }, [data]);
-
-    const session = data?.sessions?.[sessionKey];
-    const restLog = data?.restDays?.[restKey];
 
     const updateData = useCallback((updater) => {
       setData(prev => {
@@ -250,7 +258,7 @@
           sessions: { ...prev.sessions, [sessionKey]: { ...sess, exercises: newExercises } },
         };
       });
-    }, [sessionKey, updateData]);
+    }, [sessionKey, programDay, updateData]);
 
     const handleSetDelete = useCallback((exIdx, setIdx) => {
       updateData(prev => {
