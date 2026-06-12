@@ -39,10 +39,10 @@
     return 'other';
   }
 
+  // Tonnage = Σ(weight × reps) per set — weights can differ across sets
+  // (drop sets, back-off sets), so set 1's weight can't stand in for all.
   function tonnage(h) {
-    const w = h?.sets?.[0]?.weight ?? 0;
-    const totalReps = (h?.sets || []).reduce((sum, s) => sum + (s?.reps || 0), 0);
-    return w * totalReps;
+    return (h?.sets || []).reduce((sum, s) => sum + ((s?.weight || 0) * (s?.reps || 0)), 0);
   }
 
   function trendFor(historyInScope) {

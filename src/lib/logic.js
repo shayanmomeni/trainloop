@@ -102,9 +102,10 @@
       };
     }
 
-    const firstSet      = lastSets[0];
-    const lastWeight    = firstSet.weight ?? 0;
-    const lastWeightFmt = formatWeight(firstSet, exercise.loadType);
+    // Weight anchor: the HEAVIEST working set of the last session, so
+    // back-off/drop sets don't drag the suggestion down.
+    const lastWeight    = lastSets.reduce((m, s) => Math.max(m, s.weight ?? 0), 0);
+    const lastWeightFmt = formatWeight({ weight: lastWeight }, exercise.loadType);
     const lastClean     = sessionIsClean(last, exercise);
     const anyFail       = lastSets.some(s => s.effort === 'failed');
     const allEasy       = lastSets.every(s => s.effort === 'easy');
