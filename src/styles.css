@@ -152,20 +152,27 @@ input { font-family: inherit; }
 .btn-primary:disabled { background: var(--card); color: var(--mute); cursor: default; }
 .btn-dark { background: var(--card); color: var(--text); padding: 10px 14px; border: 1px solid var(--border); }
 .btn-ghost { background: transparent; color: var(--dim); padding: 8px; }
-.btn-icon { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--dim); }
+.btn-icon { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid var(--border); border-radius: 13px; color: var(--text-dim); }
 
+/* Day / range pills (§2.5): selected = ink pill (accent stays reserved);
+   rest days carry a blue dot instead of a dimmed surface. */
 .pill {
   flex-shrink: 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 15px;
+  border-radius: 13px;
+  font-size: 13px;
   font-weight: 700;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   background: var(--card);
-  color: var(--dim);
+  color: var(--text-dim);
 }
-.pill.active { background: var(--selected); color: var(--bg); }
-.pill.rest { color: var(--mute); border-color: var(--border); background: var(--bg-deep); }
+.pill.active { background: var(--selected); color: var(--bg); border-color: var(--selected); }
+.pill.rest { color: var(--text-faint); }
+.pill-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--info); flex-shrink: 0; }
 
 /* Machine-code chip — the one place uppercase survives (codes, not labels). */
 .code-tag {
@@ -337,8 +344,8 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .suggestion { color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 6px; display: flex; gap: 6px; align-items: center; }
 
 .section-eyebrow { font-size: 12px; font-weight: 600; margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; }
-.section-eyebrow.wu { color: var(--amber-text); }
-.section-eyebrow.ws { color: var(--accent-text); }
+.section-eyebrow.wu { color: var(--text-faint); }
+.section-eyebrow.ws { color: var(--text-faint); }
 
 /* Tab bar (§2.4): icon 22 + label 10/700; active accent, inactive faint. */
 .tabbar {
@@ -550,10 +557,10 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
 .stat-val { font-size: 28px; font-weight: 900; margin-top: 4px; }
 
 .garmin-pill {
-  background: rgba(239,68,68,0.08);
-  border: 1px solid var(--red-border);
-  border-radius: 12px;
-  padding: 14px;
+  background: var(--accent-tint);
+  border: 1px solid rgba(14, 117, 105, 0.30);
+  border-radius: 14px;
+  padding: 12px 14px;
 }
 
 /* Stats calendar grid */
@@ -567,20 +574,22 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 10px;
   font-family: ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   border: none;
   cursor: pointer;
   transition: opacity 0.12s ease, transform 0.08s ease;
 }
 .cal-cell:active { transform: scale(0.95); }
 .cal-empty   { background: transparent; pointer-events: none; cursor: default; }
-.cal-gray    { background: rgba(29,28,25,0.03); color: var(--mute); }
-.cal-lime    { background: var(--accent); color: var(--accent-ink); }
-.cal-partial { background: rgba(163,230,53,0.25); color: var(--accent-text); }
-.cal-blue    { background: var(--blue); color: #fff; }
+/* Calendar cells (§2.5): workout = accent tint, in-progress = accent outline,
+   rest = info tint, empty = ink 3%. */
+.cal-gray    { background: rgba(29,28,25,0.03); color: var(--text-faint); }
+.cal-lime    { background: rgba(14,117,105,0.16); color: var(--accent); }
+.cal-partial { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.cal-blue    { background: rgba(29,111,232,0.08); color: var(--info); }
 .cal-legend {
   display: inline-block;
   width: 10px; height: 10px;
@@ -598,7 +607,7 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   text-align: left;
 }
 .sheet-action-danger {
-  background: rgba(239,68,68,0.1);
+  background: rgba(217,52,43,0.10);
   color: var(--red-text);
   border-color: var(--red-border);
 }
@@ -641,3 +650,16 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
 }
 .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 .toast .toast-check { color: var(--accent); font-weight: 800; font-size: 14px; }
+
+/* Accent Today pill on the date stepper (only rendered off-today). */
+.btn-today {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 800;
+}

@@ -31,20 +31,16 @@
         <DayPicker day={day} onChange={onDayChange} program={activeProgramDays} />
 
         <div className="calendar-row" style={{ justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={onPrevDate} className="btn-ghost" style={{ padding: 4, color: 'var(--dim)' }} aria-label="Previous date">
+          <button onClick={onPrevDate} className="btn-icon" aria-label="Previous date">
             <Icon name="chevronLeft" size={16} />
           </button>
           <div className="row gap-2" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', minWidth: 0 }}>
-            <Icon name="calendar" size={12} />
-            <span className="truncate">{dateLabel}</span>
+            <span className="truncate" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-dim)' }}>{dateLabel}</span>
             {!onToday && (
-              <button onClick={onGoToday} className="btn-ghost"
-                style={{ padding: '2px 8px', fontSize: 12, fontWeight: 800, color: 'var(--accent-text)', border: '1px solid var(--accent-border)', borderRadius: 6 }}>
-                Today
-              </button>
+              <button onClick={onGoToday} className="btn-today">Today</button>
             )}
           </div>
-          <button onClick={onNextDate} className="btn-ghost" style={{ padding: 4, color: 'var(--dim)' }} aria-label="Next date">
+          <button onClick={onNextDate} className="btn-icon" aria-label="Next date">
             <Icon name="chevronRight" size={16} />
           </button>
         </div>
@@ -101,14 +97,14 @@
               const summary = parts.length ? parts.join(' · ') : `${totalSets} set${totalSets === 1 ? '' : 's'} logged`;
               return (
                 <div className="garmin-pill">
-                  <div className="row gap-2" style={{ color: 'var(--red-text)', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
-                    <Icon name="heart" size={14} /> Workout logged
+                  <div className="row gap-2" style={{ color: 'var(--accent)', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
+                    ✓ Workout logged
+                    <button onClick={onOpenGarmin} className="small-link" style={{ marginLeft: 'auto' }}>Edit</button>
                   </div>
-                  <div className="mono" style={{ fontSize: 12, color: 'var(--dim)' }}>{summary}</div>
+                  <div className="mono" style={{ fontSize: 12, color: 'var(--text-dim)' }}>{summary}</div>
                   {g?.notes && (
-                    <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 6, fontStyle: 'italic' }}>"{g.notes}"</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6, fontStyle: 'italic' }}>"{g.notes}"</div>
                   )}
-                  <button onClick={onOpenGarmin} className="small-link" style={{ marginTop: 4 }}>edit</button>
                 </div>
               );
             })()}

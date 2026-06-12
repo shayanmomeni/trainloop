@@ -361,6 +361,11 @@
                 ))}
               </div>
             )}
+            <div className="cal-grid" style={{ marginBottom: 6 }}>
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => (
+                <div key={`wd-${i}`} style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--text-faint)' }}>{w}</div>
+              ))}
+            </div>
             <div className="cal-grid">
               {calendarCells.map(cell => (
                 cell.empty
@@ -395,28 +400,22 @@
             ) : (
               <div className="col gap-2">
                 {volumeRows.map(r => {
-                  const color = r.pct >= 1 ? 'var(--accent)' : r.pct >= 0.7 ? 'var(--amber)' : 'var(--red)';
-                  const pctLabel = `${Math.round(r.pct * 100)}%`;
+                  // §2.5: success ≥100% · warning 70–99% · danger <70%.
+                  const color = r.pct >= 1 ? 'var(--success)' : r.pct >= 0.7 ? 'var(--warning)' : 'var(--danger)';
                   return (
-                    <div key={r.bp} className="col gap-1" style={{ paddingBottom: 4 }}>
-                      <div className="row between" style={{ fontSize: 11 }}>
-                        <span style={{ color: 'var(--dim)' }}>{titleCase(r.bp)}</span>
-                        <span className="mono">
-                          <span style={{ color: 'var(--text)' }}>{r.actual}</span>
-                          <span style={{ color: 'var(--mute)' }}>/{r.target}</span>
-                          <span style={{ color: 'var(--mute)' }}> sets · </span>
-                          <span style={{ color }}>{pctLabel}</span>
+                    <div key={r.bp} className="col gap-1" style={{ padding: '5px 0' }}>
+                      <div className="row between">
+                        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{titleCase(r.bp)}</span>
+                        <span className="mono" style={{ fontSize: 13, fontWeight: 600, color }}>
+                          {r.actual} / {r.target} sets
                         </span>
                       </div>
-                      <div style={{ height: 6, background: 'var(--card)', borderRadius: 999, overflow: 'hidden', position: 'relative' }}>
-                        <div style={{ width: `${Math.min(100, r.pct * 100)}%`, height: '100%', background: color, transition: 'width 0.25s ease' }} />
+                      <div style={{ height: 6, background: 'rgba(29,28,25,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.min(100, r.pct * 100)}%`, height: '100%', borderRadius: 3, background: color, transition: 'width 0.25s ease' }} />
                       </div>
                     </div>
                   );
                 })}
-                <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 6 }}>
-                  Green ≥ target · Amber 70–99% · Red &lt; 70%
-                </div>
               </div>
             )}
           </div>
@@ -437,18 +436,23 @@
                 const isExpanded = !!expandedRows[exercise.id];
                 const trend = trendFor(history);
                 const trendGlyph = trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→';
-                const trendColor = trend === 'up' ? 'var(--accent-text)' : trend === 'down' ? 'var(--red-text)' : 'var(--mute)';
+                // §2.5: trend badge tinted success / neutral / danger.
+                const trendColor = trend === 'up' ? 'var(--success)' : trend === 'down' ? 'var(--danger)' : 'var(--text-dim)';
+                const trendBg = trend === 'up' ? 'rgba(18,138,69,0.12)' : trend === 'down' ? 'rgba(217,52,43,0.12)' : 'rgba(29,28,25,0.05)';
+                // Mono delta: top-set weight, first vs last entry in scope.
+                const wOf = (h) => (h?.sets || []).reduce((m, s) => Math.max(m, s?.weight ?? 0), 0);
+                const delta = history.length >= 2 ? +(wOf(history[history.length - 1]) - wOf(history[0])).toFixed(2) : 0;
+                const deltaLabel = delta === 0 ? '±0' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} kg`;
                 const series = history.map(h => ({ x: h.date, y: h.sets?.[0]?.weight ?? 0 }));
                 const unit = exercise.loadType === 'plate' ? 'kg/s' : 'kg';
                 return (
                   <div key={exercise.id} style={{ borderTop: idx === 0 ? 'none' : '1px solid var(--border-soft)' }}>
                     <button onClick={() => toggleRow(exercise.id)}
-                      style={{ width: '100%', padding: 12, background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}>
+                      style={{ width: '100%', padding: '13px 12px', background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}>
                       <div className="row gap-2" style={{ alignItems: 'center' }}>
-                        <span className="code-tag">{exercise.code}</span>
-                        <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 0 }} className="truncate">{exercise.name}</span>
-                        <span className="mono" style={{ color: trendColor, fontSize: 16, fontWeight: 800, width: 18, textAlign: 'center' }}>{trendGlyph}</span>
-                        <span style={{ color: 'var(--mute)', fontSize: 11 }}>{history.length}</span>
+                        <span style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 9, background: trendBg, color: trendColor, display: 'inline-grid', placeItems: 'center', fontSize: 14, fontWeight: 800 }}>{trendGlyph}</span>
+                        <span style={{ fontSize: 14, fontWeight: 600, flex: 1, minWidth: 0 }} className="truncate">{exercise.name}</span>
+                        <span className="mono" style={{ color: trendColor, fontSize: 13, fontWeight: 600 }}>{deltaLabel}</span>
                         <span style={{ color: 'var(--mute)' }}><Icon name={isExpanded ? 'chevronUp' : 'chevronDown'} size={14} /></span>
                       </div>
                     </button>

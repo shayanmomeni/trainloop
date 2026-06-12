@@ -1118,7 +1118,7 @@
     const len = lengthOfBlock(block);
     const goalType = block.phase || 'cut';
     return (
-      <div className="card" style={{ padding: 16, borderColor: 'var(--accent-border)', background: 'rgba(14,117,105,0.05)', boxShadow: '0 1px 0 rgba(14,117,105,0.12)' }}>
+      <div className="card" style={{ padding: 16, borderColor: 'var(--accent-border)', background: 'rgba(14,117,105,0.05)', }}>
         <div className="hdr-eyebrow">Active phase</div>
         <button onClick={() => onDrillIn?.(block)} style={{ width: '100%', background: 'transparent', border: 'none', textAlign: 'left', padding: 0, color: 'var(--text)', cursor: 'pointer' }}>
           <div className="row gap-2" style={{ alignItems: 'baseline', marginTop: 6, flexWrap: 'wrap' }}>
