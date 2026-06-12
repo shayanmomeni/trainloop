@@ -11,12 +11,19 @@
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
+  const { useState, useEffect } = React;
 
   function SessionBottomBar({ session, programDay, onMarkComplete }) {
+    // 30s ticker so TIME advances without needing an unrelated re-render.
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => {
+      const t = setInterval(() => setNow(Date.now()), 30000);
+      return () => clearInterval(t);
+    }, []);
     if (!session || !programDay || programDay.isRest) return null;
     const totalSets = session.exercises.reduce((sum, ex) => sum + (ex.sets?.filter(s => s).length || 0), 0);
     const targetSets = programDay.exercises.reduce((sum, ex) => sum + ex.sets, 0);
-    const duration = session.startTime ? Math.floor((Date.now() - session.startTime) / 60000) : 0;
+    const duration = session.startTime ? Math.floor((now - session.startTime) / 60000) : 0;
     const pct = targetSets > 0 ? Math.round((totalSets / targetSets) * 100) : 0;
     const allDone = totalSets === targetSets && targetSets > 0;
 

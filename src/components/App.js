@@ -115,7 +115,9 @@
         day,
         blockId: activeBlock.id,
         programRef,
-        startTime: Date.now(),
+        // Elapsed time only means something for a session logged live —
+        // backfilled past/future dates get no startTime (TIME shows 0).
+        startTime: viewDate === isoDate() ? Date.now() : null,
         exercises: programDay.exercises.map(ex => ({
           id: ex.id,
           loadType: ex.loadType,
@@ -169,23 +171,7 @@
       updateData(prev => {
         if (prev.sessions[sessionKey]) return prev;
         if (!programDay || programDay.isRest) return prev;
-        const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
-        const programRef = activeBlock.programRef || BUILTIN_PROGRAM_ID;
-        const fresh = {
-          date: viewDate,
-          day,
-          blockId: activeBlock.id,
-          programRef,
-          startTime: Date.now(),
-          exercises: programDay.exercises.map(ex => ({
-            id: ex.id,
-            loadType: ex.loadType,
-            warmups: [null, null, null],
-            sets: Array(ex.sets).fill(null),
-          })),
-          garmin: null,
-        };
-        return { ...prev, sessions: { ...prev.sessions, [sessionKey]: fresh } };
+        return { ...prev, sessions: { ...prev.sessions, [sessionKey]: makeFreshSession(prev) } };
       });
     }, [sessionKey, viewDate, day, programDay, updateData]);
 

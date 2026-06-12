@@ -1,6 +1,7 @@
 // End-of-workout summary modal (opens when the last set of a session is logged,
 // or when the user taps the Garmin-pill "edit" link). Replaces v1's GarminModal:
-// adds notes, zone-4 percentage, and auto-fills duration from session.startTime.
+// adds notes and zone-4 percentage. All fields start empty/0 — the user types
+// the real numbers off the Garmin watch (duration is NOT auto-filled).
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
