@@ -44,6 +44,11 @@
     };
 
     const handleExerciseCompleted = (i) => {
+      // Auto-advance is a LIVE-workout convenience. Once the session is
+      // finished, the user is correcting values — refilling a slot must NOT
+      // slam the card shut and jump away. (Editing a filled slot never
+      // reaches here; deleting then re-entering the last set would.)
+      if (session?.completed) return;
       clearTimeout(advanceTimer.current);
       advanceTimer.current = setTimeout(() => {
         const next = programDay.exercises.findIndex((ex, j) => {
