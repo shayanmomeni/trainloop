@@ -2,12 +2,12 @@
    hall"). Token names map 1:1 to the Slate dark counter-proposal so adaptive
    dark mode later is a prefers-color-scheme values swap, no markup changes. */
 :root {
-  --bg: #F2F0EA;
-  --card: #FBFAF7;
-  --card-raised: #FFFFFF;
-  --card-sunken: #EEECE5;
-  --bar: #FFFFFF;
-  --bar-tab: #F7F5F0;
+  --bg: #ECEAE3;
+  --card: #F6F4EF;
+  --card-raised: #FDFCFA;
+  --card-sunken: #E6E4DC;
+  --bar: #FDFCFA;
+  --bar-tab: #F1EFE9;
   --border: rgba(29, 28, 25, 0.09);
   --border-strong: rgba(29, 28, 25, 0.14);
   --text: #1D1C19;
@@ -38,8 +38,8 @@
      Old token names still referenced by component inline styles, mapped
      onto the Chalk palette so every var() resolves. Retire as components
      migrate to the canonical names above. */
-  --bg-deep: #EEECE5;
-  --card-soft: #FBFAF7;
+  --bg-deep: #E6E4DC;
+  --card-soft: #F6F4EF;
   --border-soft: rgba(29, 28, 25, 0.06);
   --dim: #6E6A61;
   --mute: #9A958A;
