@@ -174,14 +174,16 @@
               </>
             )}
 
-            <div className="col gap-2">
+            <div className="ws-list">
               {Array.from({ length: totalSets }).map((_, i) => (
-                <SetRow key={i} setIdx={i} set={sessionData?.sets?.[i]}
-                  prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
-                  prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
-                  exercise={effEx}
-                  onSave={(data) => handleSetSave(i, data)}
-                  onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
+                <div className="ws-item" key={i}>
+                  <SetRow setIdx={i} set={sessionData?.sets?.[i]}
+                    prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
+                    prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
+                    exercise={effEx}
+                    onSave={(data) => handleSetSave(i, data)}
+                    onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
+                </div>
               ))}
             </div>
           </div>

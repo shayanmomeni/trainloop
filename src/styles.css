@@ -296,7 +296,9 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   padding: 11px 14px;
   border-radius: 13px;
   border: 1px solid var(--border);
-  background: rgba(29,28,25,0.03);
+  /* A step deeper than the entry block's transparent bg so logged vs to-do
+     reads instantly mid-workout. */
+  background: rgba(29,28,25,0.055);
   animation: pop 0.3s ease;
 }
 /* Entry block for the current set — plain section, no accent chrome
@@ -306,6 +308,15 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
   background: transparent;
   padding: 4px 0 0;
   animation: none;
+}
+
+/* Working-set list: hairline divider + breathing room between set groups so
+   a saved row and the next "Set N of M" entry block don't run together. */
+.ws-list { display: flex; flex-direction: column; }
+.ws-item + .ws-item {
+  border-top: 1px solid rgba(29, 28, 25, 0.06);
+  margin-top: 14px;
+  padding-top: 14px;
 }
 .set-label { font-size: 12px; font-weight: 600; color: var(--text-faint); width: 42px; flex-shrink: 0; }
 /* Effort chip on a saved row: role tint fill + role text (§2.1). */
