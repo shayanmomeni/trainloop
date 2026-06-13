@@ -413,6 +413,12 @@
     const dateLabel = parseISODate(viewDate).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const histories = data.history || {};
 
+    // The session bar mounts once the day has a logged set and isn't finished.
+    // The toast anchors above it (or just above the tab bar when it's absent),
+    // so it never floats up over the effort buttons.
+    const loggedSetCount = (session?.exercises || []).reduce((n, ex) => n + (ex.sets || []).filter(Boolean).length, 0);
+    const sessionBarVisible = tab === 'train' && !!session && !programDay.isRest && !session.completed && loggedSetCount > 0;
+
     return (
       <div className="app">
         <div className="container">
@@ -455,7 +461,7 @@
           {tab === 'export' && <ExportTab data={data} />}
         </div>
 
-        {tab === 'train' && session && !programDay.isRest && !session.completed && (
+        {sessionBarVisible && (
           <SessionBottomBar session={session} programDay={programDay} onMarkComplete={() => setShowGarmin(true)} />
         )}
 
@@ -476,7 +482,7 @@
           </div>
         </div>
 
-        <Toast />
+        <Toast aboveSessionBar={sessionBarVisible} />
         <EffortInfoModal open={showInfo} onClose={() => setShowInfo(false)} />
         <EndSessionModal
           open={showGarmin}

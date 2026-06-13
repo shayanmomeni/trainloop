@@ -216,7 +216,10 @@
   // Toast — saved-set feedback pill (§1.4). Fire-and-forget from anywhere via
   // window.TL.toast('Set 2 logged · 52.5 kg × 10'); also ticks the haptics.
   // Event-based so deep components don't need a context just for feedback.
-  function Toast() {
+  // `aboveSessionBar` lifts it to clear the session bar; otherwise it sits
+  // just above the tab bar. Either way it's anchored to the bottom UI stack
+  // and never floats up over the effort buttons (§2.4).
+  function Toast({ aboveSessionBar = false }) {
     const [msg, setMsg] = useState(null);
     const timer = useRef(null);
     useEffect(() => {
@@ -229,7 +232,7 @@
       return () => { window.removeEventListener('tl-toast', onToast); clearTimeout(timer.current); };
     }, []);
     return (
-      <div className={`toast${msg ? ' show' : ''}`} aria-live="polite">
+      <div className={`toast${aboveSessionBar ? ' toast-above-bar' : ''}${msg ? ' show' : ''}`} aria-live="polite">
         <span className="toast-check">✓</span>
         <span>{msg || ''}</span>
       </div>

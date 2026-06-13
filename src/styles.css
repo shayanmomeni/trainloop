@@ -639,16 +639,19 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   cursor: pointer;
 }
 
-/* Saved-set toast (§1.4): slide-up + fade pill above the session bar,
-   auto-dismissed by the Toast component after 1.9 s. */
+/* Saved-set toast (§1.4 / §2.4): slide-up + fade pill anchored to the bottom
+   UI stack, auto-dismissed after 1.9 s. Default sits just above the tab bar;
+   .toast-above-bar lifts it to clear the session bar. It must never float up
+   over interactive controls (the effort buttons), so it stays pinned low.
+   The tab bar is ~58px and the session bar ~64px tall above it. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%) translateY(10px);
   opacity: 0;
   transition: transform 0.25s ease, opacity 0.25s ease;
-  z-index: 70;
+  z-index: 38; /* below the session bar (39) and tab bar (40) — never over a control */
   background: var(--card-raised);
   border: 1px solid rgba(14, 117, 105, 0.40);
   border-radius: 999px;
@@ -659,6 +662,7 @@ pre.export { padding: 14px; font-size: 11px; line-height: 1.5; color: var(--text
   pointer-events: none;
   white-space: nowrap;
 }
+.toast-above-bar { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 .toast .toast-check { color: var(--accent); font-weight: 800; font-size: 14px; }
 
