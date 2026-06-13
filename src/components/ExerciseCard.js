@@ -5,17 +5,21 @@
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
-  const { useState, useEffect } = React;
+  const { useState } = React;
   const { Icon, WarmupRow, SetRow, ReplaceExerciseModal } = window.TL.components;
   const { suggestNext } = window.TL.logic;
   const { formatWeight, isoDate, titleCase } = window.TL.utils;
 
+  // Expansion is CONTROLLED by TrainTab (expanded + onToggle): exactly one
+  // card is open at a time ("the only lifted card on screen", §2.1), and the
+  // auto-advance after the final set is orchestrated by the parent, which
+  // owns the full list — no cross-card window events.
   function ExerciseCard({
     exercise, idx, sessionData, history, phase, viewDate, isNext,
+    expanded, onToggle, onCompleted,
     onSetSave, onWarmupSave, onSetDelete, onWarmupDelete,
     onReplace, onUndoReplace,
   }) {
-    const [expanded, setExpanded] = useState(false);
     const [showReason, setShowReason] = useState(false);
     const [showReplace, setShowReplace] = useState(false);
 
@@ -54,34 +58,15 @@
     const seedReps = firstSavedReps ?? effEx.repsMax;
     const warmups = sessionData?.warmups || [null, null, null];
 
-    const toggle = () => setExpanded(v => !v);
-
-    // §1.4 motion: 750ms after the FINAL set is logged the card collapses
-    // and asks the next card to open. Cards relay the event forward if
-    // they're already done, so the chain lands on the next untouched one.
-    useEffect(() => {
-      const onExpandNext = (e) => {
-        if (e.detail !== idx) return;
-        if (isDone) {
-          window.dispatchEvent(new CustomEvent('tl-expand-ex', { detail: idx + 1 }));
-        } else {
-          setExpanded(true);
-        }
-      };
-      window.addEventListener('tl-expand-ex', onExpandNext);
-      return () => window.removeEventListener('tl-expand-ex', onExpandNext);
-    }, [idx, isDone]);
+    const toggle = () => onToggle?.();
 
     const handleSetSave = (i, data) => {
       const wasEmptySlot = !sessionData?.sets?.[i];
       const filledBefore = (sessionData?.sets || []).filter(Boolean).length;
       onSetSave(i, data);
-      if (wasEmptySlot && filledBefore + 1 >= totalSets) {
-        setTimeout(() => {
-          setExpanded(false);
-          window.dispatchEvent(new CustomEvent('tl-expand-ex', { detail: idx + 1 }));
-        }, 750);
-      }
+      // Final set of this exercise just logged → let TrainTab run the
+      // 750ms collapse-and-advance (§1.4).
+      if (wasEmptySlot && filledBefore + 1 >= totalSets) onCompleted?.();
     };
 
     // Completed-card meta: "4 sets done · top 52.5 kg × 10" (§2.1).

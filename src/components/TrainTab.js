@@ -9,6 +9,7 @@
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
+  const { useState, useEffect, useRef } = React;
   const { Icon, DayPicker, ExerciseCard, RestDayScreen } = window.TL.components;
   const { isoDate } = window.TL.utils;
 
@@ -26,6 +27,39 @@
     // Belt-and-suspenders: the prop is already correct, but recomputing here
     // means a malformed parent can't accidentally leave the TODAY pill on.
     const onToday = isToday != null ? isToday : (viewDate === isoDate());
+
+    // Single-card expansion, owned here (§2.1: only one lifted card on
+    // screen). Auto-advance (§1.4): 750ms after an exercise's final set is
+    // logged, collapse it, expand the next exercise with sets remaining, and
+    // scroll it into view. Any manual toggle cancels a pending advance.
+    const [expandedIdx, setExpandedIdx] = useState(null);
+    const cardRefs = useRef({});
+    const advanceTimer = useRef(null);
+    useEffect(() => () => clearTimeout(advanceTimer.current), []);
+    useEffect(() => { setExpandedIdx(null); }, [viewDate, day]);
+
+    const toggleCard = (i) => {
+      clearTimeout(advanceTimer.current);
+      setExpandedIdx(prev => (prev === i ? null : i));
+    };
+
+    const handleExerciseCompleted = (i) => {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
+        const next = programDay.exercises.findIndex((ex, j) => {
+          if (j <= i) return false;
+          const logged = (session?.exercises?.[j]?.sets || []).filter(Boolean).length;
+          return logged < ex.sets;
+        });
+        setExpandedIdx(next === -1 ? null : next);
+        if (next !== -1) {
+          setTimeout(() => {
+            cardRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        }
+      }, 750);
+    };
+
     return (
       <>
         <DayPicker day={day} onChange={onDayChange} program={activeProgramDays} />
@@ -71,16 +105,21 @@
               const loggedOf = (j) => (session?.exercises?.[j]?.sets || []).filter(Boolean).length;
               const isNext = loggedOf(i) < ex.sets && all.every((prev, j) => j >= i || loggedOf(j) >= prev.sets);
               return (
-                <ExerciseCard key={ex.id} exercise={ex} idx={i}
-                  sessionData={sessEx}
-                  history={histories[histKey] || []}
-                  phase={phase} viewDate={viewDate} isNext={isNext}
-                  onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
-                  onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
-                  onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
-                  onWarmupDelete={(wi) => onWarmupDelete?.(i, wi)}
-                  onReplace={(r) => onReplace?.(i, r)}
-                  onUndoReplace={() => onUndoReplace?.(i)} />
+                <div key={ex.id} ref={(el) => { cardRefs.current[i] = el; }}>
+                  <ExerciseCard exercise={ex} idx={i}
+                    sessionData={sessEx}
+                    history={histories[histKey] || []}
+                    phase={phase} viewDate={viewDate} isNext={isNext}
+                    expanded={expandedIdx === i}
+                    onToggle={() => toggleCard(i)}
+                    onCompleted={() => handleExerciseCompleted(i)}
+                    onSetSave={(setIdx, sd) => onSetSave(i, setIdx, sd)}
+                    onWarmupSave={(wi, wd) => onWarmupSave(i, wi, wd)}
+                    onSetDelete={(setIdx) => onSetDelete?.(i, setIdx)}
+                    onWarmupDelete={(wi) => onWarmupDelete?.(i, wi)}
+                    onReplace={(r) => onReplace?.(i, r)}
+                    onUndoReplace={() => onUndoReplace?.(i)} />
+                </div>
               );
             })}
             {session?.completed && (() => {
