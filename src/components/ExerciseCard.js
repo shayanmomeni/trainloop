@@ -22,6 +22,9 @@
   }) {
     const [showReason, setShowReason] = useState(false);
     const [showReplace, setShowReplace] = useState(false);
+    // Live draft of the set-1 weight, so warm-ups fill in as the user dials
+    // it in on a first-time exercise (no history → no suggested weight yet).
+    const [draftFirstWeight, setDraftFirstWeight] = useState(null);
 
     const replacement = sessionData?.replacement;
     // Effective exercise: replacement overrides name + loadType + bodyPart;
@@ -57,6 +60,10 @@
     const seedWeight = firstSavedWeight ?? suggestion?.weight ?? 0;
     const seedReps = firstSavedReps ?? effEx.repsMax;
     const warmups = sessionData?.warmups || [null, null, null];
+    // Warm-ups compute from the best known working weight: a logged set 1,
+    // else the live set-1 draft, else the suggestion. 0 = unknown → "— × N".
+    const wuWorkingWeight = firstSavedWeight ?? draftFirstWeight ?? suggestion?.weight ?? 0;
+    const wuNeedsWeight = effEx.loadType !== 'bodyweight' && !(wuWorkingWeight > 0);
 
     const toggle = () => onToggle?.();
 
@@ -162,12 +169,17 @@
                 </div>
                 <div className="col gap-2">
                   {[0.5, 0.7, 0.85].map((pct, i) => (
-                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={seedWeight} exercise={effEx}
+                    <WarmupRow key={i} idx={i} percent={pct} workingWeight={wuWorkingWeight} exercise={effEx}
                       saved={warmups[i]}
                       onSave={(d) => onWarmupSave(i, d)}
                       onDelete={warmups[i] ? () => onWarmupDelete?.(i) : null} />
                   ))}
                 </div>
+                {wuNeedsWeight && (
+                  <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: -2 }}>
+                    Set your working weight first — warm-ups fill in once you do.
+                  </div>
+                )}
                 <div className="section-eyebrow ws" style={{ marginTop: 4 }}>
                   <Icon name="activity" size={12} /> Working sets
                 </div>
@@ -181,6 +193,7 @@
                     prevWeight={i === 0 ? seedWeight : sessionData?.sets?.[i - 1]?.weight ?? seedWeight}
                     prevReps={i === 0 ? seedReps : sessionData?.sets?.[i - 1]?.reps ?? seedReps}
                     exercise={effEx}
+                    onWeightDraft={i === 0 ? setDraftFirstWeight : undefined}
                     onSave={(data) => handleSetSave(i, data)}
                     onDelete={sessionData?.sets?.[i] ? () => onSetDelete?.(i) : null} />
                 </div>

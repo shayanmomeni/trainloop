@@ -15,19 +15,28 @@
     // Round to the equipment's actual increment (1.25/side plate, 2.5
     // otherwise) — a 0.5kg-rounded number isn't loadable on a stack machine.
     const inc = loadIncrement(exercise.loadType);
-    const suggestedWeight = workingWeight > 0 ? +(Math.round(workingWeight * percent / inc) * inc).toFixed(2) : 0;
+    const isBw = exercise.loadType === 'bodyweight';
+    const hasWorking = workingWeight > 0;
+    const suggestedWeight = hasWorking ? +(Math.round(workingWeight * percent / inc) * inc).toFixed(2) : 0;
     const targetReps = [8, 5, 3][idx];
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
     const done = !!saved;
     const w = done ? saved.weight : suggestedWeight;
     const r = done ? saved.reps : targetReps;
-    const detail = exercise.loadType === 'bodyweight' ? `${r} reps` : `${w} ${weightSuffix} × ${r}`;
+    // First-time / no working weight yet: show "— × 8" rather than "0 kg × 8".
+    const detail = isBw
+      ? `${r} reps`
+      : (!done && !hasWorking) ? `— × ${r}` : `${w} ${weightSuffix} × ${r}`;
+    // Can't check off a weighted warm-up before a working weight exists.
+    const actionable = done || isBw || hasWorking;
     const toggle = () => {
+      if (!actionable) return;
       if (done) onDelete?.();
       else onSave({ weight: suggestedWeight, reps: targetReps });
     };
     return (
-      <button type="button" onClick={toggle} className="wu-check-row">
+      <button type="button" onClick={toggle} disabled={!actionable}
+        className={`wu-check-row${actionable ? '' : ' wu-pending'}`}>
         <span className={`wu-circ${done ? ' on' : ''}`}>{done ? '✓' : ''}</span>
         <span className="wu-name">{Math.round(percent * 100)}%</span>
         <span className="mono wu-detail">{detail}</span>
@@ -35,7 +44,7 @@
     );
   }
 
-  function SetRow({ setIdx, set, prevWeight, prevReps, exercise, onSave, onDelete }) {
+  function SetRow({ setIdx, set, prevWeight, prevReps, exercise, onSave, onDelete, onWeightDraft }) {
     const [editing, setEditing] = useState(!set);
     const [weight, setWeight] = useState(set?.weight ?? prevWeight ?? 0);
     const [reps, setReps] = useState(set?.reps ?? prevReps ?? exercise.repsMax);
@@ -51,6 +60,10 @@
 
     const isBw = exercise.loadType === 'bodyweight';
     const weightSuffix = exercise.loadType === 'plate' ? 'kg/side' : exercise.loadType === 'dumbbell' ? 'kg/hand' : 'kg';
+
+    // Report the live weight draft (set-1 only, weighted) so warm-ups can
+    // compute from it before the working set is logged.
+    const changeWeight = (v) => { setUserEdited(true); setWeight(v); onWeightDraft?.(v); };
 
     // Effort = save (§2.3): tapping an effort logs the set immediately.
     const logWith = (effortId) => {
@@ -96,7 +109,7 @@
             {!isBw && (
               <div style={{ flex: 1.25, minWidth: 0 }}>
                 <div className="label">Weight · {weightSuffix}</div>
-                <NumberStepper value={weight} onChange={(v) => { setUserEdited(true); setWeight(v); }} step={loadIncrement(exercise.loadType)} coarseStep={5} editable />
+                <NumberStepper value={weight} onChange={changeWeight} step={loadIncrement(exercise.loadType)} coarseStep={5} editable />
               </div>
             )}
             <div style={{ flex: 1, minWidth: 0 }}>

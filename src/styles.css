@@ -285,6 +285,9 @@ input.stepper-val { font: inherit; -webkit-appearance: none; appearance: none; }
 .wu-circ.on { background: var(--accent); border-color: var(--accent); }
 .wu-name { font-size: 14px; font-weight: 600; color: var(--text-dim); }
 .wu-detail { margin-left: auto; font-size: 14px; color: var(--text-dim); }
+/* Warm-up row awaiting a working weight: dimmed, non-actionable. */
+.wu-pending { opacity: 0.5; }
+.wu-pending .wu-detail { color: var(--text-faint); }
 
 /* Saved set row — pops in on save (§1.4). */
 @keyframes pop {
