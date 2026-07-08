@@ -20,6 +20,24 @@
     notes: '',
   };
 
+  // WAR MODE v4.1 — aggressive cut phase seeded as a NEW block. It never touches
+  // BUILTIN_BLOCK or its logged history. programRef 'cut_v3' points at the
+  // built-in program (=== BUILTIN_PROGRAM_ID, declared below; literal here to
+  // avoid the TDZ). Idempotently seeded by ensureBlocksMigrated(); being the
+  // most-recently-started block that covers today, it wins getActiveBlock() for
+  // 08–26 Jul 2026, after which the open-ended cut block takes over again.
+  const WAR_MODE_BLOCK_ID = 'block_2026_07_08';
+  const WAR_MODE_BLOCK = {
+    id: WAR_MODE_BLOCK_ID,
+    name: 'WAR MODE v4.1',
+    phase: 'cut',
+    startDate: '2026-07-08',
+    endDate: '2026-07-26',
+    programRef: 'cut_v3',
+    goal: '76.7kg @ ~13.5%',
+    notes: '',
+  };
+
   function listBlocks(data) {
     return Object.values(data?.blocks || {});
   }
@@ -27,14 +45,17 @@
   function getActiveBlock(data, today = isoDate()) {
     const blocks = listBlocks(data);
     if (!blocks.length) return null;
-    const covering = blocks.find(b => {
+    const byStartDesc = (a, b) => (b.startDate || '').localeCompare(a.startDate || '');
+    // Among blocks whose [startDate, endDate?] covers today, the most recently
+    // started one wins — so a fresh phase overrides an older open-ended block.
+    const covering = blocks.filter(b => {
       if (!b.startDate) return false;
       if (b.startDate > today) return false;
       if (b.endDate && b.endDate < today) return false;
       return true;
     });
-    if (covering) return covering;
-    return blocks.slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))[0] || null;
+    if (covering.length) return covering.slice().sort(byStartDesc)[0];
+    return blocks.slice().sort(byStartDesc)[0] || null;
   }
 
   // Idempotent cleanup: drops sessions that have no logged content. Older
@@ -88,13 +109,22 @@
   }
 
   // Idempotent migration: ensures at least the builtin block exists if none do,
-  // then back-fills blockId on any session/rest record that lacks one.
+  // seeds the WAR MODE v4.1 block, then back-fills blockId on any session/rest
+  // record that lacks one.
   function ensureBlocksMigrated(data) {
     let blocks = data.blocks || {};
     if (Object.keys(blocks).length === 0) {
       blocks = { [BUILTIN_BLOCK_ID]: { ...BUILTIN_BLOCK } };
     }
+    // Back-fill uses the active block computed WITHOUT WAR MODE, so any legacy
+    // unlabeled record attaches to its original phase, not the new block.
     const active = getActiveBlock({ ...data, blocks }) || BUILTIN_BLOCK;
+
+    // Seed WAR MODE v4.1 as a brand-new block (idempotent; never overwrites an
+    // existing, possibly user-edited copy). Does not touch BUILTIN_BLOCK.
+    if (!blocks[WAR_MODE_BLOCK_ID]) {
+      blocks = { ...blocks, [WAR_MODE_BLOCK_ID]: { ...WAR_MODE_BLOCK } };
+    }
 
     const sessions = { ...(data.sessions || {}) };
     const restDays = { ...(data.restDays || {}) };
@@ -164,8 +194,8 @@
   function builtinProgramObject() {
     return {
       id: BUILTIN_PROGRAM_ID,
-      name: 'Beach Body Cut v3',
-      description: 'Built-in 5-day PPL split (Sat-Sun-Mon · Wed-Thu)',
+      name: 'WAR MODE v4.1',
+      description: 'Aggressive 6-day cut (08–26 Jul 2026). Friday rest, ≤60 min/session, ABS FIRST every session. Own 10–12 clean reps at RIR 1–2; failure only on the last isolation set.',
       builtin: true,
       days: window.TL.PROGRAM,
     };
@@ -247,6 +277,7 @@
 
   window.TL.blocks = {
     BUILTIN_BLOCK_ID, BUILTIN_BLOCK,
+    WAR_MODE_BLOCK_ID, WAR_MODE_BLOCK,
     BUILTIN_PROGRAM_ID,
     listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, summarizeBlock,
     dayOfBlock, lengthOfBlock,
