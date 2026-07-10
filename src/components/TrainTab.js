@@ -10,7 +10,7 @@
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
   const { useState, useEffect, useRef } = React;
-  const { Icon, DayPicker, ExerciseCard, RestDayScreen } = window.TL.components;
+  const { Icon, DayPicker, ExerciseCard, RestDayScreen, ReplaceExerciseModal } = window.TL.components;
   const { isoDate } = window.TL.utils;
 
   function TrainTab({
@@ -21,6 +21,8 @@
     onSetSave, onWarmupSave, onRestSave,
     onSetDelete, onWarmupDelete,
     onReplace, onUndoReplace,
+    onAddExtra, onRemoveExtra,
+    onExtraSetSave, onExtraWarmupSave, onExtraSetDelete, onExtraWarmupDelete,
     onOpenGarmin, dateLabel,
   }) {
     // Compute "is the viewed date today?" locally instead of trusting the prop.
@@ -32,15 +34,27 @@
     // screen). Auto-advance (§1.4): 750ms after an exercise's final set is
     // logged, collapse it, expand the next exercise with sets remaining, and
     // scroll it into view. Any manual toggle cancels a pending advance.
+    // expandedIdx is a program-exercise index (number) OR an added-exercise
+    // key (string `extra:${id}`). One state var → the "only one lifted card"
+    // rule holds across both program cards and added cards automatically.
     const [expandedIdx, setExpandedIdx] = useState(null);
+    const [showAdd, setShowAdd] = useState(false);
     const cardRefs = useRef({});
     const advanceTimer = useRef(null);
     useEffect(() => () => clearTimeout(advanceTimer.current), []);
     useEffect(() => { setExpandedIdx(null); }, [viewDate, day]);
 
-    const toggleCard = (i) => {
+    const toggleCard = (key) => {
       clearTimeout(advanceTimer.current);
-      setExpandedIdx(prev => (prev === i ? null : i));
+      setExpandedIdx(prev => (prev === key ? null : key));
+    };
+
+    // Added exercises don't drive the program auto-advance chain (that walks
+    // programDay indices); on their final set they just collapse.
+    const handleExtraCompleted = () => {
+      if (session?.completed) return;
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => setExpandedIdx(null), 750);
     };
 
     const handleExerciseCompleted = (i) => {
@@ -127,6 +141,45 @@
                 </div>
               );
             })}
+
+            {/* Added (session-scoped) exercises, numbered after the template
+                exercises. Each is self-describing, so its def is the extra
+                itself (with `sets` = the target count) and its log is the extra
+                too (sets/warmups arrays). History lives under its slug. */}
+            {(session?.extras || []).map((extra, xi) => {
+              const extKey = `extra:${extra.id}`;
+              const exDef = { ...extra, sets: extra.targetSets };
+              const histKey = `replacement:${extra.slug}`;
+              const displayIdx = programDay.exercises.length + xi;
+              return (
+                <div key={extra.id}>
+                  <ExerciseCard exercise={exDef} idx={displayIdx}
+                    sessionData={extra}
+                    history={histories[histKey] || []}
+                    phase={phase} viewDate={viewDate} isNext={false}
+                    isAdded onRemove={() => onRemoveExtra?.(extra.id)}
+                    expanded={expandedIdx === extKey}
+                    onToggle={() => toggleCard(extKey)}
+                    onCompleted={handleExtraCompleted}
+                    onSetSave={(setIdx, sd) => onExtraSetSave?.(extra.id, setIdx, sd)}
+                    onWarmupSave={(wi, wd) => onExtraWarmupSave?.(extra.id, wi, wd)}
+                    onSetDelete={(setIdx) => onExtraSetDelete?.(extra.id, setIdx)}
+                    onWarmupDelete={(wi) => onExtraWarmupDelete?.(extra.id, wi)} />
+                </div>
+              );
+            })}
+
+            <button onClick={() => setShowAdd(true)} className="btn-add-exercise">
+              <Icon name="plus" size={16} /> Add exercise
+            </button>
+
+            <ReplaceExerciseModal
+              mode="add"
+              open={showAdd}
+              onClose={() => setShowAdd(false)}
+              onSave={(r) => onAddExtra?.(r)}
+            />
+
             {session?.completed && (() => {
               const g = session.garmin;
               const parts = g ? [

@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, titleCase } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById } = window.TL.blocks;
+  const { ensureBlocksMigrated, cleanupJunkBlocks, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -66,7 +66,8 @@
       (async () => {
         const loaded = await loadAll();
         const migrated = ensureBlocksMigrated(loaded);
-        const titled = cleanupUntitledBlocks(migrated);
+        const dejunked = cleanupJunkBlocks(migrated);
+        const titled = cleanupUntitledBlocks(dejunked);
         const cleaned = cleanupEmptySessions(titled);
         if (cancelled) return;
         setData(cleaned);
@@ -312,6 +313,16 @@
           const updated = sortAndCapHistory([...filtered, historyEntryFor(def, ex, today, filledSets)]);
           history = { ...history, [histKey]: updated };
         });
+        // Added exercises snapshot under their own slug bucket, same as replacements.
+        (sess.extras || []).forEach((ex) => {
+          const filledSets = (ex.sets || []).filter(Boolean);
+          if (!ex.slug || !filledSets.length) return;
+          const histKey = `replacement:${ex.slug}`;
+          const existing = history[histKey] || [];
+          const filtered = existing.filter(h => h.date !== today);
+          const entry = { date: today, loadType: ex.loadType, sets: filledSets, replacement: true, added: true, customName: ex.name, bodyPart: ex.bodyPart };
+          history = { ...history, [histKey]: sortAndCapHistory([...filtered, entry]) };
+        });
         return {
           ...prev,
           sessions: { ...prev.sessions, [sessionKey]: {
@@ -392,6 +403,187 @@
       });
     }, [sessionKey, updateData, viewDate]);
 
+    // --- Added (session-scoped) exercises -----------------------------------
+    // "+ Add exercise" appends an exercise to TODAY'S session only; it never
+    // touches the program template. Each added exercise is self-describing
+    // (its own def + log arrays) and stores history under `replacement:${slug}`
+    // — the same bucket replacements use — so re-adding the same movement on
+    // another day accumulates history the same way.
+    const handleExtraHistoryEntry = (extra, dateIso, filledSets) => ({
+      date: dateIso,
+      loadType: extra.loadType,
+      sets: filledSets,
+      replacement: true,
+      added: true,
+      customName: extra.name,
+      bodyPart: extra.bodyPart,
+    });
+
+    const handleAddExtra = useCallback((pick) => {
+      updateData(prev => {
+        // Lazy-create the session on first interaction, exactly like set saves.
+        let sess = prev.sessions[sessionKey];
+        let sessions = prev.sessions;
+        if (!sess) {
+          if (!programDay || programDay.isRest) return prev;
+          sess = makeFreshSession(prev);
+          sessions = { ...prev.sessions, [sessionKey]: sess };
+        }
+        const extras = sess.extras || [];
+        // Unique id `${dayCode}-extra-N`, incrementing past any existing ids so
+        // a remove-then-re-add can't collide with a still-referenced history key.
+        const dayCode = programDay.code || day;
+        const existingIds = new Set(extras.map(e => e.id));
+        let n = extras.length + 1;
+        let id = `${dayCode}-extra-${n}`;
+        while (existingIds.has(id)) { n += 1; id = `${dayCode}-extra-${n}`; }
+        const TARGET_SETS = 3;
+        const extra = {
+          id,
+          code: 'ADD',
+          name: pick.customName,
+          loadType: pick.loadType,
+          bodyPart: pick.bodyPart,
+          slug: pick.slug,
+          // Sensible defaults for an ad-hoc exercise (the picker only captures
+          // name/loadType/bodyPart). Progression mode is left unset so
+          // resolveMode derives it from loadType.
+          targetSets: TARGET_SETS,
+          repsMin: 8,
+          repsMax: 12,
+          rest: '90s',
+          warmup: false,
+          note: '',
+          sets: Array(TARGET_SETS).fill(null),
+          warmups: [null, null, null],
+        };
+        return {
+          ...prev,
+          sessions: { ...sessions, [sessionKey]: { ...sess, extras: [...extras, extra] } },
+        };
+      });
+    }, [sessionKey, programDay, day, updateData]);
+
+    const handleRemoveExtra = useCallback((extraId) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess?.extras) return prev;
+        const extra = sess.extras.find(e => e.id === extraId);
+        const newExtras = sess.extras.filter(e => e.id !== extraId);
+        // Defensive: scrub this date's snapshot under the extra's slug. Remove
+        // is only offered before any set is logged (so normally a no-op), but
+        // a warm-up-only add followed by remove should leave nothing behind.
+        let newHistory = prev.history;
+        if (extra?.slug) {
+          const histKey = `replacement:${extra.slug}`;
+          const existing = prev.history[histKey] || [];
+          const filtered = existing.filter(h => h.date !== viewDate);
+          if (filtered.length !== existing.length) {
+            if (filtered.length === 0) {
+              const { [histKey]: _, ...rest } = newHistory;
+              newHistory = rest;
+            } else {
+              newHistory = { ...newHistory, [histKey]: filtered };
+            }
+          }
+        }
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, extras: newExtras } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, updateData, viewDate]);
+
+    const handleExtraSetSave = useCallback((extraId, setIdx, sdata) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess?.extras) return prev;
+        const newExtras = sess.extras.map(ex => {
+          if (ex.id !== extraId) return ex;
+          const newSets = [...(ex.sets || [])];
+          while (newSets.length <= setIdx) newSets.push(null);
+          newSets[setIdx] = sdata;
+          return { ...ex, sets: newSets };
+        });
+        const extra = newExtras.find(e => e.id === extraId);
+        let newHistory = prev.history;
+        const filledSets = (extra?.sets || []).filter(Boolean);
+        if (extra && filledSets.length > 0) {
+          const histKey = `replacement:${extra.slug}`;
+          const existing = prev.history[histKey] || [];
+          const filtered = existing.filter(h => h.date !== viewDate);
+          const updated = sortAndCapHistory([...filtered, handleExtraHistoryEntry(extra, viewDate, filledSets)]);
+          newHistory = { ...prev.history, [histKey]: updated };
+        }
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, extras: newExtras } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, updateData, viewDate]);
+
+    const handleExtraSetDelete = useCallback((extraId, setIdx) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess?.extras) return prev;
+        const newExtras = sess.extras.map(ex =>
+          ex.id === extraId ? { ...ex, sets: ex.sets.map((s, si) => si === setIdx ? null : s) } : ex
+        );
+        const extra = newExtras.find(e => e.id === extraId);
+        let newHistory = prev.history;
+        if (extra) {
+          const histKey = `replacement:${extra.slug}`;
+          const setsAfter = (extra.sets || []).filter(Boolean);
+          const existing = prev.history[histKey] || [];
+          const withoutToday = existing.filter(h => h.date !== viewDate);
+          newHistory = setsAfter.length > 0
+            ? { ...prev.history, [histKey]: sortAndCapHistory([...withoutToday, handleExtraHistoryEntry(extra, viewDate, setsAfter)]) }
+            : (withoutToday.length === existing.length
+                ? prev.history
+                : { ...prev.history, [histKey]: withoutToday });
+        }
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, extras: newExtras } },
+          history: newHistory,
+        };
+      });
+    }, [sessionKey, updateData, viewDate]);
+
+    const handleExtraWarmupSave = useCallback((extraId, warmupIdx, wdata) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess?.extras) return prev;
+        const newExtras = sess.extras.map(ex =>
+          ex.id === extraId
+            ? { ...ex, warmups: (ex.warmups || [null, null, null]).map((w, wi) => wi === warmupIdx ? wdata : w) }
+            : ex
+        );
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, extras: newExtras } },
+        };
+      });
+    }, [sessionKey, updateData]);
+
+    const handleExtraWarmupDelete = useCallback((extraId, warmupIdx) => {
+      updateData(prev => {
+        const sess = prev.sessions[sessionKey];
+        if (!sess?.extras) return prev;
+        const newExtras = sess.extras.map(ex =>
+          ex.id === extraId
+            ? { ...ex, warmups: (ex.warmups || [null, null, null]).map((w, wi) => wi === warmupIdx ? null : w) }
+            : ex
+        );
+        return {
+          ...prev,
+          sessions: { ...prev.sessions, [sessionKey]: { ...sess, extras: newExtras } },
+        };
+      });
+    }, [sessionKey, updateData]);
+
     const handleRestSave = useCallback((rdata) => {
       updateData(prev => {
         const activeBlock = getActiveBlock(prev) || BUILTIN_BLOCK;
@@ -416,7 +608,9 @@
     // The session bar mounts once the day has a logged set and isn't finished.
     // The toast anchors above it (or just above the tab bar when it's absent),
     // so it never floats up over the effort buttons.
-    const loggedSetCount = (session?.exercises || []).reduce((n, ex) => n + (ex.sets || []).filter(Boolean).length, 0);
+    const loggedSetCount =
+      (session?.exercises || []).reduce((n, ex) => n + (ex.sets || []).filter(Boolean).length, 0) +
+      (session?.extras || []).reduce((n, ex) => n + (ex.sets || []).filter(Boolean).length, 0);
     const sessionBarVisible = tab === 'train' && !!session && !programDay.isRest && !session.completed && loggedSetCount > 0;
 
     return (
@@ -452,6 +646,9 @@
               onSetSave={handleSetSave} onWarmupSave={handleWarmupSave} onRestSave={handleRestSave}
               onSetDelete={handleSetDelete} onWarmupDelete={handleWarmupDelete}
               onReplace={handleReplace} onUndoReplace={handleUndoReplace}
+              onAddExtra={handleAddExtra} onRemoveExtra={handleRemoveExtra}
+              onExtraSetSave={handleExtraSetSave} onExtraWarmupSave={handleExtraWarmupSave}
+              onExtraSetDelete={handleExtraSetDelete} onExtraWarmupDelete={handleExtraWarmupDelete}
               onOpenGarmin={() => setShowGarmin(true)} dateLabel={dateLabel}
             />
           )}

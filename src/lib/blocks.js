@@ -73,7 +73,11 @@
       const g = s?.garmin;
       const hasGarmin = !!(g && (g.avgHr || g.duration || g.calories || g.notes));
       const isCompleted = !!s?.completed;
-      if (hasSets || hasWarmups || hasGarmin || isCompleted) {
+      // Any added (session-scoped) exercise is user intent to keep the session,
+      // even before its first set is logged — otherwise a reload between
+      // "add exercise" and "log a set" would silently drop it and its sets.
+      const hasExtras = (s?.extras || []).length > 0;
+      if (hasSets || hasWarmups || hasGarmin || isCompleted || hasExtras) {
         kept[k] = s;
       } else {
         mutated = true;
@@ -81,6 +85,26 @@
     }
     if (!mutated) return data;
     return { ...data, sessions: kept };
+  }
+
+  // Junk blocks that leaked into some persisted blobs and should never exist.
+  // Removed on every load so they can't reappear. Keep this list tiny and
+  // specific — it hard-deletes by id.
+  const JUNK_BLOCK_IDS = ['block_2026_05_17_712'];
+
+  // Idempotent cleanup: hard-drops any known junk block by id (e.g. the stray
+  // "Bulk" block_2026_05_17_712 that seeded into a few blobs). Lives in
+  // persisted data, not the source seed, so this is the only place it's purged.
+  function cleanupJunkBlocks(data) {
+    const blocks = data?.blocks || {};
+    let mutated = false;
+    const kept = {};
+    for (const [id, b] of Object.entries(blocks)) {
+      if (JUNK_BLOCK_IDS.includes(id)) { mutated = true; continue; }
+      kept[id] = b;
+    }
+    if (!mutated) return data;
+    return { ...data, blocks: kept };
   }
 
   // Idempotent cleanup: drops blocks named "Untitled block" that have no
@@ -279,7 +303,8 @@
     BUILTIN_BLOCK_ID, BUILTIN_BLOCK,
     WAR_MODE_BLOCK_ID, WAR_MODE_BLOCK,
     BUILTIN_PROGRAM_ID,
-    listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupUntitledBlocks, cleanupEmptySessions, summarizeBlock,
+    JUNK_BLOCK_IDS,
+    listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupJunkBlocks, cleanupUntitledBlocks, cleanupEmptySessions, summarizeBlock,
     dayOfBlock, lengthOfBlock,
     builtinProgramObject, getProgramObjectById, getProgramDaysById,
     getActiveProgramDays, listAllPrograms, programExerciseCount,

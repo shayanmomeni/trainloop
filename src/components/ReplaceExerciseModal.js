@@ -1,6 +1,10 @@
 // Replace-exercise modal. Captures custom name + load type + body part for an
 // in-session swap. Save calls onSave({customName, loadType, bodyPart, slug}).
 // Undo (only visible when editing an existing replacement) calls onUndo().
+//
+// Same form doubles as the "Add exercise" picker (mode="add"): no base
+// exercise to replace, so the "Replacing:" line and Undo are dropped and the
+// copy switches to add-flavoured labels. Save emits the identical payload.
 ;(() => {
   window.TL = window.TL || {};
   window.TL.components = window.TL.components || {};
@@ -21,7 +25,8 @@
       .replace(/^-+|-+$/g, '');
   }
 
-  function ReplaceExerciseModal({ open, onClose, exercise, currentReplacement, onSave, onUndo }) {
+  function ReplaceExerciseModal({ open, onClose, exercise, currentReplacement, onSave, onUndo, mode = 'replace' }) {
+    const isAdd = mode === 'add';
     const [name, setName] = useState('');
     const [loadType, setLoadType] = useState('stack');
     const [bodyPart, setBodyPart] = useState('chest');
@@ -39,7 +44,8 @@
       }
     }, [open, exercise, currentReplacement]);
 
-    if (!open || !exercise) return null;
+    if (!open) return null;
+    if (!isAdd && !exercise) return null;
 
     const trimmed = name.trim();
     const save = () => {
@@ -48,7 +54,7 @@
         customName: trimmed,
         loadType,
         bodyPart,
-        slug: slugify(trimmed) || `${exercise.id}-custom`,
+        slug: slugify(trimmed) || (exercise ? `${exercise.id}-custom` : 'custom'),
       });
       onClose();
     };
@@ -58,14 +64,20 @@
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="row between" style={{ marginBottom: 12 }}>
-            <h2>{currentReplacement ? 'Edit replacement' : 'Replace exercise'}</h2>
+            <h2>{isAdd ? 'Add exercise' : (currentReplacement ? 'Edit replacement' : 'Replace exercise')}</h2>
             <button onClick={onClose} className="close"><Icon name="x" size={18} /></button>
           </div>
 
-          <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 14 }}>
-            Replacing: <span className="code-tag">{exercise.code}</span>{' '}
-            <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
-          </div>
+          {isAdd ? (
+            <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 14 }}>
+              Adds an exercise to today's session only — the program template is untouched.
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 14 }}>
+              Replacing: <span className="code-tag">{exercise.code}</span>{' '}
+              <span style={{ color: 'var(--dim)' }}>{exercise.name}</span>
+            </div>
+          )}
 
           <div className="col gap-3">
             <div>
@@ -103,10 +115,10 @@
             className="btn btn-primary"
             style={{ width: '100%', marginTop: 18, padding: '14px' }}
           >
-            {currentReplacement ? 'Update replacement' : 'Save replacement'}
+            {isAdd ? 'Add exercise' : (currentReplacement ? 'Update replacement' : 'Save replacement')}
           </button>
 
-          {currentReplacement && (
+          {!isAdd && currentReplacement && (
             <button onClick={undo} className="small-link" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>
               Undo replacement
             </button>

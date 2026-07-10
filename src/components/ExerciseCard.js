@@ -19,6 +19,9 @@
     expanded, onToggle, onCompleted,
     onSetSave, onWarmupSave, onSetDelete, onWarmupDelete,
     onReplace, onUndoReplace,
+    // Added (session-scoped) exercise: no template to Swap back to, carries an
+    // "Added" chip, and can be removed via onRemove until its first set lands.
+    isAdded = false, onRemove,
   }) {
     const [showReason, setShowReason] = useState(false);
     const [showReplace, setShowReplace] = useState(false);
@@ -108,6 +111,7 @@
                 <span className="truncate" style={{ fontWeight: 700, fontSize: expanded ? 17 : 16, color: isDone && !expanded ? 'var(--text-done)' : 'var(--text)' }}>{effEx.name}</span>
                 <span className="code-tag">{exercise.code}</span>
                 {replacement && <span className="chip chip-info">Custom</span>}
+                {isAdded && <span className="chip chip-info">Added</span>}
                 {isNext && !expanded && !isDone && <span className="chip chip-next">Next</span>}
               </div>
               {replacement && expanded && (
@@ -117,13 +121,22 @@
               )}
               <div className="ex-meta" style={{ marginTop: 3 }}>{metaLine}</div>
             </div>
-            {expanded && (
+            {expanded && !isAdded && (
               <button
                 onClick={(e) => { e.stopPropagation(); setShowReplace(true); }}
                 className="btn-swap"
                 aria-label="Replace exercise"
               >
                 Swap
+              </button>
+            )}
+            {onRemove && completed === 0 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onRemove(); }}
+                className="btn-remove-ex"
+                aria-label="Remove added exercise"
+              >
+                <Icon name="x" size={13} /> remove
               </button>
             )}
             <div style={{ color: 'var(--text-faint)' }}>
@@ -224,14 +237,16 @@
           </div>
         )}
 
-        <ReplaceExerciseModal
-          open={showReplace}
-          onClose={() => setShowReplace(false)}
-          exercise={exercise}
-          currentReplacement={replacement}
-          onSave={(r) => onReplace?.(r)}
-          onUndo={() => onUndoReplace?.()}
-        />
+        {!isAdded && (
+          <ReplaceExerciseModal
+            open={showReplace}
+            onClose={() => setShowReplace(false)}
+            exercise={exercise}
+            currentReplacement={replacement}
+            onSave={(r) => onReplace?.(r)}
+            onUndo={() => onUndoReplace?.()}
+          />
+        )}
       </div>
     );
   }

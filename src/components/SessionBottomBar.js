@@ -16,8 +16,15 @@
       return () => clearInterval(t);
     }, []);
     if (!session || !programDay || programDay.isRest) return null;
-    const totalSets = session.exercises.reduce((sum, ex) => sum + (ex.sets?.filter(s => s).length || 0), 0);
-    const targetSets = programDay.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+    const extras = session.extras || [];
+    // Added exercises count toward both progress and target so the bar reflects
+    // the full session, not just the template.
+    const totalSets =
+      session.exercises.reduce((sum, ex) => sum + (ex.sets?.filter(s => s).length || 0), 0) +
+      extras.reduce((sum, ex) => sum + (ex.sets?.filter(s => s).length || 0), 0);
+    const targetSets =
+      programDay.exercises.reduce((sum, ex) => sum + ex.sets, 0) +
+      extras.reduce((sum, ex) => sum + (ex.targetSets || 0), 0);
     if (totalSets === 0) return null; // §2.4: bar appears after the first logged set
     const elapsedMs = session.startTime ? Math.max(0, now - session.startTime) : 0;
     const mins = Math.floor(elapsedMs / 60000);
