@@ -144,10 +144,16 @@
     // unlabeled record attaches to its original phase, not the new block.
     const active = getActiveBlock({ ...data, blocks }) || BUILTIN_BLOCK;
 
-    // Seed WAR MODE v4.1 as a brand-new block (idempotent; never overwrites an
-    // existing, possibly user-edited copy). Does not touch BUILTIN_BLOCK.
-    if (!blocks[WAR_MODE_BLOCK_ID]) {
+    // Seed WAR MODE v4.1 as a brand-new block ONCE per data blob (never
+    // overwrites an existing, possibly user-edited copy; does not touch
+    // BUILTIN_BLOCK). The seedFlags gate matters: without it, a user-deleted
+    // WAR MODE block would resurrect on every load, making it undeletable.
+    let seedFlags = data.seedFlags || {};
+    if (!blocks[WAR_MODE_BLOCK_ID] && !seedFlags.warModeV41) {
       blocks = { ...blocks, [WAR_MODE_BLOCK_ID]: { ...WAR_MODE_BLOCK } };
+    }
+    if (!seedFlags.warModeV41) {
+      seedFlags = { ...seedFlags, warModeV41: true };
     }
 
     const sessions = { ...(data.sessions || {}) };
@@ -169,8 +175,51 @@
       }
     }
 
-    if (!mutated && blocks === data.blocks) return data;
-    return { ...data, blocks, sessions, restDays };
+    if (!mutated && blocks === data.blocks && seedFlags === data.seedFlags) return data;
+    return { ...data, blocks, sessions, restDays, seedFlags };
+  }
+
+  // Restore deleted blocks from a full-export backup so orphaned sessions and
+  // rest-days relink automatically (they keep their original blockId; a
+  // session is "unassigned" only while that id has no matching block). Only
+  // recreates blocks that are BOTH missing AND referenced by a session or
+  // rest-day — never overwrites an existing block, never resurrects junk or
+  // unrelated deleted blocks. Throws on a malformed backup.
+  function restoreBlocksFromBackup(data, backup) {
+    if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {
+      throw new Error('Backup must be a JSON object');
+    }
+    const backupBlocks = backup.blocks;
+    if (!backupBlocks || typeof backupBlocks !== 'object' || Array.isArray(backupBlocks) || Object.keys(backupBlocks).length === 0) {
+      throw new Error('Backup has no `blocks` object');
+    }
+    const existing = data?.blocks || {};
+    const sessions = Object.values(data?.sessions || {});
+    const restDays = Object.values(data?.restDays || {});
+    const referenced = new Set(
+      [...sessions, ...restDays].map(x => x?.blockId).filter(Boolean)
+    );
+    let blocks = existing;
+    const restoredIds = [];
+    const stillMissing = [];
+    for (const id of referenced) {
+      if (existing[id] || JUNK_BLOCK_IDS.includes(id)) continue;
+      const b = backupBlocks[id];
+      if (b && typeof b === 'object' && !Array.isArray(b)) {
+        blocks = { ...blocks, [id]: { ...b, id } };
+        restoredIds.push(id);
+      } else {
+        stillMissing.push(id);
+      }
+    }
+    const restoredSet = new Set(restoredIds);
+    return {
+      data: restoredIds.length ? { ...data, blocks } : data,
+      restoredIds,
+      stillMissing,
+      relinkedSessions: sessions.filter(s => restoredSet.has(s?.blockId)).length,
+      relinkedRestDays: restDays.filter(r => restoredSet.has(r?.blockId)).length,
+    };
   }
 
   function summarizeBlock(data, blockId) {
@@ -235,6 +284,18 @@
 
   function getProgramDaysById(data, programId) {
     return getProgramObjectById(data, programId).days || window.TL.PROGRAM;
+  }
+
+  // A weekday the active plan doesn't define is a REST day for that plan.
+  // Read program days through this helper — never fall back to the built-in
+  // PROGRAM for a missing day, or another plan's workout (e.g. "Push B")
+  // leaks into a 5-day plan's Train tabs.
+  const REST_DAY_FALLBACK = Object.freeze({
+    code: 'rest', label: 'REST', title: 'Rest day', isRest: true, exercises: Object.freeze([]),
+  });
+
+  function getProgramDay(days, dayKey) {
+    return (days && days[dayKey]) || REST_DAY_FALLBACK;
   }
 
   function getActiveProgramDays(data) {
@@ -305,7 +366,9 @@
     BUILTIN_PROGRAM_ID,
     JUNK_BLOCK_IDS,
     listBlocks, getActiveBlock, ensureBlocksMigrated, cleanupJunkBlocks, cleanupUntitledBlocks, cleanupEmptySessions, summarizeBlock,
+    restoreBlocksFromBackup,
     dayOfBlock, lengthOfBlock,
+    REST_DAY_FALLBACK, getProgramDay,
     builtinProgramObject, getProgramObjectById, getProgramDaysById,
     getActiveProgramDays, listAllPrograms, programExerciseCount,
     validateProgramJSON,

@@ -5,13 +5,16 @@
   window.TL.components = window.TL.components || {};
   const { PROGRAM, DAY_ORDER } = window.TL;
   const { titleCase } = window.TL.utils;
+  const { getProgramDay } = window.TL.blocks;
 
   function DayPicker({ day, onChange, program }) {
     const programDays = program || PROGRAM;
     return (
       <div className="day-picker">
         {DAY_ORDER.map(d => {
-          const meta = programDays[d] || PROGRAM[d];
+          // Tabs derive ONLY from the active plan; a day the plan doesn't
+          // define is a rest day, never the built-in program's workout.
+          const meta = getProgramDay(programDays, d);
           const active = day === d;
           const cls = active ? 'pill active' : meta?.isRest ? 'pill rest' : 'pill';
           return (

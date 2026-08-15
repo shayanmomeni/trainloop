@@ -11,7 +11,7 @@
   const { PROGRAM } = window.TL;
   const { isoDate, getCurrentDay, dayOfWeek, parseISODate, shiftISO, titleCase } = window.TL.utils;
   const { loadAll, saveAll, AUTH_KEY, HISTORY_CAP } = window.TL.storage;
-  const { ensureBlocksMigrated, cleanupJunkBlocks, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById } = window.TL.blocks;
+  const { ensureBlocksMigrated, cleanupJunkBlocks, cleanupUntitledBlocks, cleanupEmptySessions, getActiveBlock, BUILTIN_BLOCK, BUILTIN_PROGRAM_ID, getActiveProgramDays, getProgramDaysById, getProgramDay } = window.TL.blocks;
 
   // Helpers for replacement-aware history writes. History under a replacement
   // is keyed by `replacement:${slug}` and the entry carries the replacement
@@ -94,7 +94,9 @@
     const sessionProgramDay = (data && session?.programRef)
       ? getProgramDaysById(data, session.programRef)?.[day]
       : null;
-    const programDay = sessionProgramDay || activeProgramDays?.[day] || PROGRAM[day];
+    // Days the active plan doesn't define resolve to a rest day — NOT to the
+    // built-in PROGRAM's day, which belongs to a different plan entirely.
+    const programDay = sessionProgramDay || getProgramDay(activeProgramDays, day);
 
     // Sessions are now created LAZILY on first set/warm-up save (see
     // makeFreshSession + handleSetSave/handleWarmupSave below). The previous

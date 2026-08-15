@@ -26,6 +26,7 @@
     measurements: {},  // key: "YYYY-MM-DD" → measurement object (Phase 2.3)
     homeRoutine: {},   // key: "YYYY-MM-DD" → { items: { <exercise.id>: timestamp|null } }
     bannerState: {},   // { historyCap: { dismissedExerciseIds: [...] } }
+    seedFlags: {},     // one-shot migration/seed markers (e.g. warModeV41) so re-seeds don't resurrect user-deleted blocks
   };
 
   function mergeWithInitial(d) {
@@ -41,6 +42,7 @@
       measurements:  d.measurements  || {},
       homeRoutine:   d.homeRoutine   || {},
       bannerState:   d.bannerState   || {},
+      seedFlags:     d.seedFlags     || {},
     };
   }
 
@@ -81,23 +83,32 @@
     } catch { return false; }
   }
 
+  // Load the FRESHEST mirror, not just "IndexedDB first". Every saveAll
+  // stamps savedAt into all three mirrors; if one write silently fails
+  // (quota, private mode), that mirror goes stale and must not win on the
+  // next load — that's how an edited phase end-date "reverts" after reload.
+  // Legacy blobs without savedAt all rank 0, so the old idb-first order holds.
   async function loadAll() {
+    const candidates = [];
     const idb = await idbGet(STORAGE_KEY);
-    if (idb && typeof idb === 'object') return mergeWithInitial(idb);
+    if (idb && typeof idb === 'object') candidates.push(idb);
     try {
       const ls = localStorage.getItem(STORAGE_KEY);
-      if (ls) return mergeWithInitial(JSON.parse(ls));
+      if (ls) candidates.push(JSON.parse(ls));
     } catch {}
     try {
       const ss = sessionStorage.getItem(STORAGE_KEY);
-      if (ss) return mergeWithInitial(JSON.parse(ss));
+      if (ss) candidates.push(JSON.parse(ss));
     } catch {}
-    return JSON.parse(JSON.stringify(INITIAL_DATA));
+    if (!candidates.length) return JSON.parse(JSON.stringify(INITIAL_DATA));
+    const freshest = candidates.reduce((a, b) => ((b?.savedAt || 0) > (a?.savedAt || 0) ? b : a));
+    return mergeWithInitial(freshest);
   }
 
   async function saveAll(data) {
-    const str = JSON.stringify(data);
-    await idbSet(STORAGE_KEY, data);
+    const stamped = { ...data, savedAt: Date.now() };
+    const str = JSON.stringify(stamped);
+    await idbSet(STORAGE_KEY, stamped);
     try { localStorage.setItem(STORAGE_KEY, str); } catch {}
     try { sessionStorage.setItem(STORAGE_KEY, str); } catch {}
   }

@@ -13,6 +13,7 @@
     listBlocks, getActiveBlock, summarizeBlock, dayOfBlock, lengthOfBlock,
     BUILTIN_PROGRAM_ID,
     listAllPrograms, getProgramObjectById, programExerciseCount, validateProgramJSON,
+    restoreBlocksFromBackup,
   } = window.TL.blocks;
 
   // -- helpers ----------------------------------------------------------------
@@ -669,15 +670,19 @@
     );
   }
 
-  function BlockDrillModal({ open, onClose, block, data, onUpdate, onSessionDelete, onEditBlock }) {
+  function BlockDrillModal({ open, onClose, block: blockProp, data, onUpdate, onSessionDelete, onEditBlock }) {
     const [pickingPlan, setPickingPlan] = useState(false);
     const [pickedPlan, setPickedPlan] = useState(BUILTIN_PROGRAM_ID);
     useEffect(() => {
-      if (!open || !block) return;
+      if (!open || !blockProp) return;
       setPickingPlan(false);
-      setPickedPlan(block.programRef || BUILTIN_PROGRAM_ID);
-    }, [open, block?.id]);
-    if (!open || !block) return null;
+      const live = data?.blocks?.[blockProp.id] || blockProp;
+      setPickedPlan(live.programRef || BUILTIN_PROGRAM_ID);
+    }, [open, blockProp?.id]);
+    if (!open || !blockProp) return null;
+    // blockProp is the snapshot captured when the user drilled in; always
+    // render the LIVE block so edits (dates, plan, name) show immediately.
+    const block = data?.blocks?.[blockProp.id] || blockProp;
     const goalType = titleCase(block.phase || 'cut');
     const currentPlan = getProgramObjectById(data, block.programRef);
     const availablePlans = listAllPrograms(data);
@@ -1110,6 +1115,103 @@
     );
   }
 
+  // "Reassign all from backup": recreate the deleted blocks that unassigned
+  // sessions still reference, from a full-export backup's `blocks` object.
+  // Sessions keep their original blockId, so once the block exists again they
+  // relink automatically — no per-session picking. Accepts a backup via file
+  // picker or pasted JSON.
+  // `result`/`onResult` live in the parent: a fully successful restore empties
+  // the unassigned list, and if the result state lived here the section (and
+  // this confirmation) would unmount with it.
+  function BackupRestorePanel({ data, onUpdate, result, onResult }) {
+    const [open, setOpen] = useState(false);
+    const [text, setText] = useState('');
+    const [err, setErr] = useState('');
+    const fileRef = useRef(null);
+    const setResult = onResult;
+
+    const runRestore = (jsonText) => {
+      setErr('');
+      setResult(null);
+      let parsed;
+      try {
+        parsed = JSON.parse(jsonText);
+      } catch {
+        setErr('Invalid JSON — paste a full Trainloop export');
+        return;
+      }
+      try {
+        // Summarize against the current props for display; the state update
+        // recomputes against `prev` so a concurrent change can't be clobbered.
+        const summary = restoreBlocksFromBackup(data, parsed);
+        onUpdate(prev => restoreBlocksFromBackup(prev, parsed).data);
+        setResult(summary);
+        setText('');
+        if (summary.restoredIds.length > 0) {
+          window.TL.toast?.(`Restored ${summary.restoredIds.length} block${summary.restoredIds.length === 1 ? '' : 's'} · relinked ${summary.relinkedSessions} session${summary.relinkedSessions === 1 ? '' : 's'}`);
+        }
+      } catch (e) {
+        setErr(e.message || 'Restore failed');
+      }
+    };
+
+    const onPickFile = (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => runRestore(String(reader.result || ''));
+      reader.onerror = () => setErr('Could not read that file');
+      reader.readAsText(f);
+    };
+
+    return (
+      <div className="col gap-2">
+        <button onClick={() => { setOpen(v => !v); setErr(''); setResult(null); }} className="btn btn-primary"
+          style={{ padding: '10px 14px', fontSize: 12, fontWeight: 800, alignSelf: 'flex-start' }}>
+          {open ? 'Close backup restore' : 'Reassign all from backup'}
+        </button>
+
+        {open && (
+          <div className="col gap-2" style={{ background: 'rgba(14,117,105,0.06)', border: '1px solid var(--accent-border)', borderRadius: 10, padding: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.5 }}>
+              Pick (or paste) a full Trainloop export — e.g. <span className="mono">trainloop-2026-08-15.json</span>.
+              Deleted blocks these sessions belonged to are recreated from its <span className="mono">blocks</span>,
+              and every unassigned session relinks by its stored block id. Nothing else in your data is touched.
+            </div>
+            <input ref={fileRef} type="file" accept=".json,application/json" onChange={onPickFile} style={{ display: 'none' }} />
+            <button onClick={() => fileRef.current?.click()} className="btn btn-dark" style={{ padding: '10px', fontWeight: 800 }}>
+              Choose backup file…
+            </button>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="text-input"
+              style={{ minHeight: 120, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}
+              placeholder='…or paste the backup JSON here: {"blocks":{...},"sessions":{...}}'
+            />
+            {text.trim() && (
+              <button onClick={() => runRestore(text)} className="btn btn-primary" style={{ padding: '10px', fontWeight: 800 }}>
+                Restore blocks + relink
+              </button>
+            )}
+            {err && <div style={{ color: 'var(--red-text)', fontSize: 12 }}>✗ {err}</div>}
+            {result && (
+              <div style={{ fontSize: 12, color: result.restoredIds.length ? 'var(--accent-text)' : 'var(--amber-text)', lineHeight: 1.5 }}>
+                {result.restoredIds.length > 0
+                  ? <>✓ Restored {result.restoredIds.length} block{result.restoredIds.length === 1 ? '' : 's'} ({result.restoredIds.join(', ')}) · relinked {result.relinkedSessions} session{result.relinkedSessions === 1 ? '' : 's'}{result.relinkedRestDays ? ` + ${result.relinkedRestDays} rest day${result.relinkedRestDays === 1 ? '' : 's'}` : ''}.</>
+                  : <>Nothing restored — no missing block matched this backup.</>}
+                {result.stillMissing.length > 0 && (
+                  <> Not in backup: <span className="mono">{result.stillMissing.join(', ')}</span> — those sessions stay unassigned.</>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // Big primary card at the top of the Training section. Leads with the
   // active phase, makes the next action obvious in 2 seconds.
   function ActivePhaseCard({ data, block, onViewPhases, onNewPhase, viewingPhases, onDrillIn }) {
@@ -1183,6 +1285,7 @@
     const [drillingInto, setDrillingInto] = useState(null);
     const [viewingPhases, setViewingPhases] = useState(false);
     const [managingPlans, setManagingPlans] = useState(false);
+    const [restoreResult, setRestoreResult] = useState(null);
 
     const blocks = useMemo(() => listBlocks(data).slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')), [data.blocks]);
     const active = useMemo(() => getActiveBlock(data), [data.blocks]);
@@ -1260,15 +1363,18 @@
           </div>
         )}
 
-        {orphanedSessions.length > 0 && (
+        {(orphanedSessions.length > 0 || restoreResult) && (
           <div className="col gap-2" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
             <div className="row between">
               <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--amber-text)' }}>Unassigned sessions</span>
               <span style={{ fontSize: 13, color: 'var(--mute)' }}>{orphanedSessions.length}</span>
             </div>
-            <div style={{ fontSize: 13, color: 'var(--mute)' }}>
-              Their block was deleted. Pick a new block or delete the session.
-            </div>
+            {orphanedSessions.length > 0 && (
+              <div style={{ fontSize: 13, color: 'var(--mute)' }}>
+                Their block was deleted. Restore the blocks from a backup to relink them all at once, or pick a new block / delete per session below.
+              </div>
+            )}
+            <BackupRestorePanel data={data} onUpdate={onUpdate} result={restoreResult} onResult={setRestoreResult} />
             {orphanedSessions.map(s => (
               <UnassignedSessionRow
                 key={s.key}
