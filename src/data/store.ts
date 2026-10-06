@@ -1,0 +1,217 @@
+// In-memory app state with write-through persistence (ADR-07). One immutable
+// state object; every mutation goes through an action that first writes to
+// IndexedDB via repo.ts, then publishes the new state.
+import { useSyncExternalStore } from 'react';
+import type { BodyweightLog, Meta, Program, Session, Settings } from '@/domain/types';
+import { DEFAULT_SETTINGS } from '@/domain/types';
+import { isoDate } from '@/domain/dates';
+import * as repo from './repo';
+import { allExerciseIds, parseProgramJSON, type ImportResult } from './import/programImport';
+import { formatReport, planMigration, type MigrationPlan } from './migrations/v1-to-v2';
+import { applyTheme } from '@/app/theme';
+
+export type Tab = 'train' | 'programs' | 'history' | 'report' | 'settings';
+
+export interface State {
+  ready: boolean;
+  bootError: string | null;
+  tab: Tab;
+  programs: Program[];
+  sessions: Session[];
+  bodyweight: BodyweightLog[];
+  settings: Settings;
+  meta: Meta | null;
+  legacy: Record<string, unknown>;
+  /** v1 data found and not yet migrated → the migration screen is shown first. */
+  migrationPending: boolean;
+  v1: { from: string; bytes: number } | null;
+  migrationPlan: MigrationPlan | null;
+  migrationReportText: string | null;
+}
+
+let state: State = {
+  ready: false, bootError: null, tab: 'train',
+  programs: [], sessions: [], bodyweight: [], settings: DEFAULT_SETTINGS, meta: null, legacy: {},
+  migrationPending: false, v1: null, migrationPlan: null, migrationReportText: null,
+};
+const listeners = new Set<() => void>();
+
+function publish(patch: Partial<State>): void {
+  state = { ...state, ...patch };
+  for (const l of listeners) l();
+}
+function subscribe(l: () => void): () => void { listeners.add(l); return () => listeners.delete(l); }
+export function getState(): State { return state; }
+export function useStore(): State { return useSyncExternalStore(subscribe, getState, getState); }
+
+// --- boot --------------------------------------------------------------------
+
+export async function boot(): Promise<void> {
+  try {
+    const snap = await repo.loadSnapshot();
+    applyTheme(snap.settings.theme);
+    const pending = await repo.v1MigrationPending();
+    let v1: State['v1'] = null;
+    if (pending) {
+      const blob = await repo.readV1Blob();
+      if (blob) v1 = { from: blob.from, bytes: blob.bytes };
+    }
+    if (!pending) await repo.ensureMeta();
+    publish({
+      ready: true, programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight,
+      settings: snap.settings, meta: snap.meta, legacy: snap.legacy, migrationPending: pending, v1,
+    });
+  } catch (e) {
+    publish({ ready: true, bootError: (e as Error).message });
+  }
+}
+
+export function setTab(tab: Tab): void {
+  publish({ tab });
+  try { history.replaceState({ tab }, '', `#${tab}`); } catch { /* ignore */ }
+}
+
+// --- settings ----------------------------------------------------------------
+
+export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+  const next: Settings = { ...state.settings, ...patch };
+  await repo.putSettings(next);
+  if (patch.theme) applyTheme(next.theme);
+  publish({ settings: next });
+}
+
+// --- programs ----------------------------------------------------------------
+
+export async function importProgram(text: string): Promise<ImportResult> {
+  const result = parseProgramJSON(text, { existingExerciseIds: allExerciseIds(state.programs) });
+  const program = { ...result.program, active: state.programs.length === 0 };
+  await repo.putProgram(program);
+  publish({ programs: [...state.programs, program] });
+  return { ...result, program };
+}
+
+export async function setActiveProgram(id: string): Promise<void> {
+  const programs = state.programs.map(p => ({ ...p, active: p.id === id }));
+  await repo.putPrograms(programs);
+  publish({ programs });
+}
+
+export async function deleteProgram(id: string): Promise<void> {
+  await repo.deleteProgram(id);
+  let programs = state.programs.filter(p => p.id !== id);
+  if (programs.length && !programs.some(p => p.active)) {
+    programs = programs.map((p, i) => ({ ...p, active: i === programs.length - 1 }));
+    await repo.putPrograms(programs);
+  }
+  publish({ programs });
+}
+
+export function activeProgram(): Program | null {
+  return state.programs.find(p => p.active) ?? null;
+}
+
+// --- sessions ----------------------------------------------------------------
+
+export async function saveSession(s: Session): Promise<void> {
+  const withIndex: Session = { ...s, exerciseIds: Array.from(new Set(s.exercises.map(e => e.exerciseId))) };
+  await repo.putSession(withIndex);
+  const exists = state.sessions.some(x => x.id === s.id);
+  publish({ sessions: exists ? state.sessions.map(x => (x.id === s.id ? withIndex : x)) : [...state.sessions, withIndex] });
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  await repo.deleteSession(id);
+  publish({ sessions: state.sessions.filter(s => s.id !== id) });
+}
+
+// --- bodyweight --------------------------------------------------------------
+
+export async function saveBodyweight(b: BodyweightLog): Promise<void> {
+  await repo.putBodyweight(b);
+  publish({ bodyweight: [...state.bodyweight.filter(x => x.date !== b.date), b].sort((a, c) => a.date.localeCompare(c.date)) });
+}
+export async function deleteBodyweight(date: string): Promise<void> {
+  await repo.deleteBodyweight(date);
+  publish({ bodyweight: state.bodyweight.filter(x => x.date !== date) });
+}
+
+// --- backup / restore --------------------------------------------------------
+
+export function backupJSON(): string {
+  return JSON.stringify(repo.makeBackup({
+    programs: state.programs, sessions: state.sessions, bodyweight: state.bodyweight,
+    settings: state.settings, meta: state.meta, legacy: state.legacy,
+  }), null, 2);
+}
+
+export async function markBackupTaken(): Promise<void> {
+  const meta = state.meta ?? (await repo.ensureMeta());
+  const next: Meta = { ...meta, lastBackupAt: Date.now() };
+  await repo.putMeta(next);
+  publish({ meta: next });
+}
+
+export async function restoreBackup(text: string): Promise<{ sessions: number; programs: number }> {
+  const file = repo.parseBackup(text);
+  const bundle = repo.bundleFromBackup(file);
+  await repo.replaceAllV2(bundle);
+  const snap = await repo.loadSnapshot();
+  applyTheme(snap.settings.theme);
+  publish({ programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, settings: snap.settings, meta: snap.meta, legacy: snap.legacy });
+  return { sessions: snap.sessions.length, programs: snap.programs.length };
+}
+
+export async function resetApp(): Promise<void> {
+  await repo.clearAllV2();
+  await repo.ensureMeta();
+  const snap = await repo.loadSnapshot();
+  applyTheme(snap.settings.theme);
+  publish({ programs: [], sessions: [], bodyweight: [], settings: snap.settings, meta: snap.meta, legacy: {}, tab: 'train' });
+}
+
+// --- v1 migration (dry run is automatic; APPLY is only ever a user tap) -------
+
+export async function v1RawJSON(): Promise<string | null> {
+  const blob = await repo.readV1Blob();
+  return blob ? JSON.stringify(blob.data) : null;
+}
+
+export async function runMigrationDryRun(): Promise<void> {
+  const blob = await repo.readV1Blob();
+  if (!blob) { publish({ migrationPending: false }); return; }
+  const plan = planMigration(blob.data, { now: Date.now(), source: blob.from, bytes: blob.bytes });
+  const text = formatReport(plan.report);
+  console.info('[migration dry run]\n' + text);
+  publish({ migrationPlan: plan, migrationReportText: text, v1: { from: blob.from, bytes: blob.bytes } });
+}
+
+/** Writes the plan. Only reachable from the migration screen's confirm button. */
+export async function applyMigration(): Promise<void> {
+  const plan = state.migrationPlan;
+  if (!plan) throw new Error('Run the dry run first');
+  await repo.replaceAllV2({ programs: plan.programs, sessions: plan.sessions, bodyweight: plan.bodyweight, settings: plan.settings, legacy: plan.legacy, meta: plan.meta });
+  const snap = await repo.loadSnapshot();
+  applyTheme(snap.settings.theme);
+  publish({
+    programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, settings: snap.settings,
+    meta: snap.meta, legacy: snap.legacy, migrationPending: false, migrationPlan: null, migrationReportText: null,
+  });
+}
+
+/** Start fresh without migrating (v1 data stays in place; can be migrated later from Settings). */
+export async function skipMigration(): Promise<void> {
+  await repo.ensureMeta();
+  publish({ migrationPending: false, migrationPlan: null, migrationReportText: null });
+}
+
+export async function deleteV1(): Promise<void> {
+  await repo.deleteV1Data();
+  publish({ v1: null, migrationPending: false });
+}
+
+// --- helpers used by screens ---------------------------------------------------
+
+export function todaysSessions(): Session[] {
+  const t = isoDate();
+  return state.sessions.filter(s => s.date === t);
+}

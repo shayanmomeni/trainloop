@@ -1,0 +1,65 @@
+/* Design tokens — handoff-spec §1.1. Slate (dark) is the default (ADR-02);
+   Chalk (light) is selected with data-theme="chalk". Token NAMES are identical
+   so components never branch on theme. *-rgb triplets feed rgba() tints:
+   a role's tint is always rgba(role, alpha), never a second hue. */
+:root, :root[data-theme='slate'] {
+  color-scheme: dark;
+  --bg: #1A1F29;
+  --card: #232A36;
+  --card-raised: #2A3240;
+  --card-sunken: #161B23;
+  --bar: #1F2530;
+  --bar-tab: #171C25;
+  --ink-rgb: 255, 255, 255;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text: #EDF0F5;
+  --text-dim: #9AA5B5;
+  --text-faint: #66707F;
+  --text-done: #7C8694;
+  --accent: #A78BFA;
+  --accent-rgb: 167, 139, 250;
+  --accent-ink: #1A1F29;
+  --selected: #EDF0F5;
+  --selected-ink: #1A1F29;
+  --info: #6CB2FF;     --info-rgb: 108, 178, 255;
+  --success: #3FD68F;  --success-rgb: 63, 214, 143;
+  --warning: #FFC559;  --warning-rgb: 255, 197, 89;
+  --danger: #FF7A76;   --danger-rgb: 255, 122, 118;
+  --tint-fill: 0.12;   /* button/chip fill alpha */
+  --tint-border: 0.45; /* role border alpha */
+  --shadow-open: none; /* Slate: background steps only, no shadows */
+  --scrim: rgba(0, 0, 0, 0.55);
+  --on-role: #0F1319;  /* text on a solid role fill */
+}
+
+:root[data-theme='chalk'] {
+  color-scheme: light;
+  --bg: #ECEAE3;
+  --card: #F6F4EF;
+  --card-raised: #FDFCFA;
+  --card-sunken: #E6E4DC;
+  --bar: #FDFCFA;
+  --bar-tab: #F1EFE9;
+  --ink-rgb: 29, 28, 25;
+  --border: rgba(29, 28, 25, 0.09);
+  --border-strong: rgba(29, 28, 25, 0.14);
+  --text: #1D1C19;
+  --text-dim: #6E6A61;
+  --text-faint: #9A958A;
+  --text-done: #A39E93;
+  --accent: #0E7569;
+  --accent-rgb: 14, 117, 105;
+  --accent-ink: #FFFFFF;
+  --selected: #1D1C19;
+  --selected-ink: #ECEAE3;
+  --info: #1D6FE8;     --info-rgb: 29, 111, 232;
+  --success: #128A45;  --success-rgb: 18, 138, 69;
+  --warning: #B96E00;  --warning-rgb: 185, 110, 0;
+  --danger: #D9342B;   --danger-rgb: 217, 52, 43;
+  --tint-fill: 0.08;
+  --tint-border: 0.42;
+  --shadow-open: 0 10px 28px rgba(29, 28, 25, 0.07);
+  --scrim: rgba(29, 28, 25, 0.45);
+  --on-role: #FFFFFF;
+}

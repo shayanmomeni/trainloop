@@ -259,3 +259,21 @@ v1's three modes (`linear`, `reps_first`, `auto`) are **dropped**. The v1 "reps_
 TypeScript types for Program, Day, Exercise, Session, SessionExercise, SetLog, BodyweightLog, Settings, CoachReport; the `idb` schema v2 with indexes; the migration algorithm with its dry-run report shape and its test; the import contract with every validation message; the Coach Report template. Then Phase 3 slice 1.
 
 **Open checks for Shayan before Phase 2:** ADR-12 (RIR buttons vs labels), ADR-13 (dropping the three progression modes), ADR-17 (which legacy features to re-implement).
+
+---
+
+## ADR-21 — v2 is built on a `v2` branch; `main` stays the deployable v1 until cutover
+
+**Context.** GitHub Pages serves `main` at the repo root, which is the v1 app Shayan uses in the gym today. Replacing the root `index.html` with Vite's entry on `main` would break the live app on the next push, and "never deploy" plus "keep main deployable" both apply during the autonomous run.
+
+**Decision.** All v2 work lands on branch `v2`. The v1 app is moved (with history, `git mv`) to `legacy/v1/` so the Vite root is clean and the migration script can still read the current `programs.js`. At Phase 4 cutover, `v2` is merged into `main` together with the Pages source switch (ADR-08). Until then `main` is byte-identical to the live site plus the two docs commits.
+
+**Consequences.** `git log main` shows nothing of v2 until cutover; reviewers look at `git log v2`. Nothing in git history is rewritten.
+
+---
+
+## ADR-22 — Linting and formatting deferred
+
+**Decision.** ESLint and Prettier (ADR-07) are not installed in the autonomous run; `tsc --noEmit` with `strict`, `noUncheckedIndexedAccess`, `noUnusedLocals/Parameters` is the gate, enforced by `npm run build`. Adding ESLint is a short task for the polish slice and is tracked in `05-open-issues.md`.
+
+**Why.** Tool-version drift between ESLint 9 flat config and typescript-eslint has cost more than one afternoon elsewhere; the type checker catches the bug classes that matter for this codebase.
