@@ -9,6 +9,7 @@ import { toast } from '@/ui/toastBus';
 import { BackupSection } from './BackupSection';
 import { IncrementsSection } from './IncrementsSection';
 import { TrainingSection } from './TrainingSection';
+import { SecuritySection } from './SecuritySection';
 
 export function SettingsScreen() {
   const s = useStore();
@@ -44,6 +45,8 @@ export function SettingsScreen() {
       <IncrementsSection />
 
       <BackupSection />
+
+      <SecuritySection />
 
       {v1 && (
         <div className="card card-pad col gap-2">

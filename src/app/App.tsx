@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { setTab, useStore, type Tab } from '@/data/store';
 import { Icon } from '@/ui/Icon';
 import { Toast } from '@/ui/Toast';
@@ -8,6 +8,7 @@ import { HistoryScreen } from '@/features/history/HistoryScreen';
 import { ReportScreen } from '@/features/report/ReportScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { MigrationScreen } from '@/features/settings/MigrationScreen';
+import { LockScreen, isUnlocked } from '@/features/settings/LockScreen';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'train', label: 'Train', icon: 'activity' },
@@ -20,6 +21,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 export function App() {
   const s = useStore();
   const barVisible = useSessionBarVisible();
+  const [unlocked, setUnlocked] = useState(false);
 
   // Restore the tab from the hash (back-swipe safe) once on load.
   useEffect(() => {
@@ -43,6 +45,7 @@ export function App() {
     );
   }
   if (s.migrationPending) return <MigrationScreen />;
+  if (!unlocked && !isUnlocked(s.settings.pin)) return <LockScreen onUnlock={() => setUnlocked(true)} />;
 
   return (
     <div className="app">

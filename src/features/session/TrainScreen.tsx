@@ -17,6 +17,7 @@ import { FinishSheet, SummaryCard } from './FinishSheet';
 import { SwapSheet } from './SwapSheet';
 import { useRestTimer } from './useRestTimer';
 import { useWakeLock } from './useWakeLock';
+import { BackupReminder } from '@/features/settings/BackupReminder';
 import {
   backfillStart, createSession, findSession, isDone, nextIncompleteId, progress, summarize, withAdded, withFinished, withRemoved,
   withReopened, withRest, withRestCleared, withSetLogged, withSetRemoved, withSetUpdated, withSkipped, withSwap, withSwapUndone, workingCount,
@@ -157,6 +158,7 @@ export function TrainScreen() {
           <button className="btn-icon" onClick={() => { const d = shiftISO(viewDate, +1); setViewDate(d); setDayKey(dayKeyOf(d)); }} aria-label="Next day"><Icon name="chevronRight" size={16} /></button>
         </div>
 
+        <BackupReminder />
         {s.settings.deload.active && deloadAge !== null && deloadAge >= 7 && (
           <div className="banner banner-warning">Deload has been on for {deloadAge} days. Turn it off in Settings when the week is done.</div>
         )}
