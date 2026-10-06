@@ -1,76 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<meta name="theme-color" content="#ECEAE3" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Trainloop" />
-<meta name="mobile-web-app-capable" content="yes" />
-<title>Trainloop</title>
-<link rel="manifest" href="manifest.json" />
-<link rel="apple-touch-icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="src/styles.css" />
-</head>
-<body>
-<div id="root"></div>
-
-<!-- Libraries -->
-<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
-
-<!-- Data -->
-<script type="text/babel" data-presets="react" src="src/data/programs.js"></script>
-
-<!-- Lib -->
-<script type="text/babel" data-presets="react" src="src/lib/utils.js"></script>
-<script type="text/babel" data-presets="react" src="src/lib/storage.js"></script>
-<script type="text/babel" data-presets="react" src="src/lib/logic.js"></script>
-<script type="text/babel" data-presets="react" src="src/lib/blocks.js"></script>
-
-<!-- Components (leaf to root) -->
-<script type="text/babel" data-presets="react" src="src/components/Icon.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/Primitives.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/Charts.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/EditDeleteSheet.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/ReplaceExerciseModal.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/WorkingSet.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/ExerciseCard.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/RestDayScreen.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/EndSessionModal.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/EffortInfoModal.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/SessionBottomBar.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/DayPicker.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/PasswordGate.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/TrainTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/StatsTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/ExportTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/MeasurementsTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/ProfileTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/HomeRoutineTab.js"></script>
-<script type="text/babel" data-presets="react" src="src/components/App.js"></script>
-
-<!-- Service worker registration + auto-reload when a new SW takes over.
-     The cache-first strategy in sw.js means a fresh deploy can otherwise sit
-     behind the old cache for one navigation. Listening for controllerchange
-     after the first controller is in place forces a one-shot reload as soon
-     as the new SW claims clients. -->
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    });
-    if (navigator.serviceWorker.controller) {
-      let reloading = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading) return;
-        reloading = true;
-        window.location.reload();
-      });
-    }
-  }
-</script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1A1F29" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Trainloop" />
+    <link rel="apple-touch-icon" href="/trainloop/icons/apple-touch-icon-180.png" />
+    <title>Trainloop</title>
+    <script>
+      // Theme bootstrap before first paint (ADR-02). The Settings record lives in
+      // IndexedDB; this localStorage mirror only avoids a flash of the wrong theme.
+      (function () {
+        try {
+          var t = localStorage.getItem('tl-theme') || 'slate';
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'chalk' : 'slate';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { document.documentElement.setAttribute('data-theme', 'slate'); }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

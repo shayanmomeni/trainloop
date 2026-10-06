@@ -2,6 +2,8 @@
 .DS_Store
 Thumbs.db
 node_modules/
+dist/
+dev-dist/
 *.log
 .env
 .vscode/
