@@ -15,7 +15,13 @@ const updateSW = registerSW({
   onOfflineReady() { /* silent: offline is the default state in the gym */ },
 });
 
-void boot();
+(async () => {
+  if (import.meta.env.DEV) {
+    const { devSeedIfRequested } = await import('./data/devseed');
+    await devSeedIfRequested();
+  }
+  await boot();
+})();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

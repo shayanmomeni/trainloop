@@ -204,6 +204,13 @@ export async function skipMigration(): Promise<void> {
   publish({ migrationPending: false, migrationPlan: null, migrationReportText: null });
 }
 
+/** Re-open the migration screen from Settings (e.g. after "Start fresh"). */
+export async function openMigration(): Promise<void> {
+  const blob = await repo.readV1Blob();
+  if (!blob) return;
+  publish({ migrationPending: true, migrationPlan: null, migrationReportText: null, v1: { from: blob.from, bytes: blob.bytes } });
+}
+
 export async function deleteV1(): Promise<void> {
   await repo.deleteV1Data();
   publish({ v1: null, migrationPending: false });
