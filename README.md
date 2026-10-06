@@ -13,6 +13,7 @@ npm run build          # typecheck + vite build + service worker → dist/
 npm run preview -- --host   # serve dist/ on the LAN for phone testing (http: no SW / install)
 npm run icons          # regenerate public/icons/*.png from icon.svg
 npm run extract:v1-programs # re-extract the recovered v1 program fixtures from git
+npm run dryrun -- export.json  # dry-run the v1→v2 migration on a real v1 export (writes nothing)
 ```
 
 Deploy is **not** wired to run automatically yet (see `docs/01-decisions.md` ADR-08 and the hard stops in `docs/06-status.md`).

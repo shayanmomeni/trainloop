@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "icons": "node scripts/make-icons.mjs",
     "extract:v1-programs": "node scripts/extract-v1-programs.mjs",
+    "dryrun": "vite-node scripts/dry-run-v1.ts",
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {

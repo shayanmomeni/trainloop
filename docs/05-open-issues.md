@@ -1,36 +1,36 @@
 # 05 — Open issues
 
-Running list of things noticed, deferred or blocked during the build. Numbered so the status doc and commits can point at them. Updated 2026-10-06 (end of the autonomous run, slices 1–5).
+Running list of things noticed, deferred or blocked. Updated 2026-10-06 (end of the second autonomous run, slices 6–10 done).
 
 ## Blocked on Shayan (hard stops)
 
-- **O-1 Real-data dry run not done.** The migration has only run on the synthetic v1 fixture. It must be run on Shayan's phone (the migration screen does this automatically and writes nothing) and the warnings read before Apply. Expected warnings: history buckets for exercises the v1 program swap orphaned, sessions whose exercise ids don't match by id and fell back to position.
-- **O-2 Not deployed.** `v2` has never been pushed. Testing on the phone before cutover means running `npm run preview -- --host` on the PC and opening `http://<pc-ip>:4173/trainloop/` in Safari (plain http: the service worker and Add-to-Home-Screen do not work there, everything else does). See 06-status.md.
+- **O-1 Real-data dry run not done.** Only the synthetic fixture has been migrated. Two ways to do it, both write nothing: (a) on the PC, `npm run dryrun -- <v1-export.json>` prints the report and every warning; (b) on the phone after cutover, the migration screen shows the same. Do (a) first. Expected warnings: history buckets orphaned by the v1 program swap, sessions whose exercise ids fell back to position.
+- **O-2 Not deployed.** `v2` has never been pushed. The deploy workflow file exists on the branch but is inert until it is on `main`, pushed, and the Pages source is switched to GitHub Actions. Cutover plan in `06-status.md`.
 
 ## Platform limits (documented, not fixable)
 
-- **O-3 iOS rest-timer end signal only in the foreground.** No local notifications for web apps, no `navigator.vibrate`, Web Audio suspended in background. Implemented: timestamp-based countdown (always correct after backgrounding), beep + toast on return if the rest ended while away, Screen Wake Lock during a live session (iOS 16.4+ installed PWA only) so the screen stays on and the timer stays visible. ADR-14.
-- **O-4 Haptics are Android-only.** `navigator.vibrate` is a no-op on iOS; the toast is the feedback.
+- **O-3 iOS rest-timer end signal only in the foreground.** No web local notifications, no vibration API, Web Audio suspended in background. Implemented: timestamp countdown (always correct), beep + toast on return if the rest ended while away, Screen Wake Lock during a live session (iOS 16.4+ installed PWA). ADR-14.
+- **O-4 Haptics are Android-only.**
 
-## Known rough edges (polish slice)
+## Known rough edges (post-cutover polish)
 
-- **O-5 Undo toast overlaps the RIR row** for 4 s when the expanded card's entry block sits at the bottom of the viewport. Options: move Undo into the session bar, or shrink the toast duration to 2.5 s. Decide after a gym test.
-- **O-6 Auto-advance scroll** uses `scrollIntoView({block:'start'})`; the next card lands under the sticky header offset on some viewports. Verify on the phone; may need `scrollMarginTop`.
-- **O-7 Warm-up sets can be toggled but not edited.** By design (v1 behaviour); if a different warm-up load is wanted, log it as an extra working set or ignore.
-- **O-8 ESLint/Prettier not installed** (ADR-22). `tsc --strict` is the only static gate. Add in the polish slice.
-- **O-9 Recovered program fixtures ship in the bundle** (~40 KB raw) because the migration embeds them. Could be lazy-loaded; irrelevant at 84 KB gzipped total.
-- **O-10 Two sessions on one date** (different day templates) are supported by the model and the Train tab, but the History screen (slice 7) must list both.
-- **O-11 Legacy measurement photos** are migrated into `legacy.measurements` and included in every backup file, so backups carry the photo bytes. Fine for now; a "backup without photos" option is a 10-line change if files get big.
-- **O-12 Dev-only console noise**: Vite HMR logs a stale "does not provide an export" error after `store.ts` gains an export while a screen is open. Harmless; a full reload clears it. Not present in production builds.
+- **O-5 Undo toast overlaps the RIR row** for 4 s when the entry block is at the bottom of the viewport. Decide after a gym test (move Undo into the session bar, or shorten).
+- **O-6 Auto-advance scroll** lands the next card at the viewport top; the sticky expanded header may cover its first line on some heights. Verify on the phone; `scroll-margin-top` is the likely fix.
+- **O-7 Warm-up sets toggle only** (no editing). By design.
+- **O-8 ESLint/Prettier not installed** (ADR-22).
+- **O-10 Two sessions on one date** are supported; History → Week lists both, the Train tab shows the one matching the day pill.
+- **O-11 Legacy photos ride along in every backup** (`legacy.measurements`). A "backup without photos" switch is a 10-line change if files get big.
+- **O-12 Dev-only HMR console noise** after adding store exports. Not in production.
+- **O-13 Bodyweight chart shows only the last 90 days**; migrated May entries are in the list, not the chart. Add a range toggle if wanted.
+- **O-14 `rest "0s"` exercises never start a timer**; the next exercise's rest covers the pair. Intended for supersets, but a coach file that uses "0s" on a single exercise gets no timer.
+- **O-15 PIN has no recovery path** (by design: no backend). The Security sheet says so.
+- **O-16 Spec token deviation** for secondary text contrast (ADR-23). If the Chalk theme now reads too dark, the values are in `tokens.css` and only need to stay ≥ 4.5:1.
 
-## Decisions made on the fly (recorded as ADRs)
+## Resolved since the first run
 
-- ADR-21 v2 branch / main stays v1 · ADR-22 lint deferred.
-- Zero rest (`"0s"`, `"none"`) is valid and means "no timer" (superset partner); the importer rejected it at first and the recovered v3 program needed it.
-- Muscle heuristic checks rows/pulldowns before chest so "Chest-supported Row" is back.
+- O-9 (fixtures in the main bundle) → split into a lazy chunk in slice 10.
+- Lighthouse CLS 0.148 → 0; contrast and landmark audits → 100.
 
-## Not started (slices 6–10, Phase 4–5)
+## Not started
 
-- Deload mode UI exists (Settings switch) and the engine honours it; the per-session "Deload" chip exists. Slice 6 is therefore mostly done; what remains is the "turn off after 7 days" nudge test and gym verification.
-- Slice 7 History & analytics, slice 8 Coach Report, slice 9 full Settings (PIN lock), slice 10 polish + Lighthouse.
-- Phase 4 real migration + deploy + gym checklist (`03-gym-test-checklist.md`), Phase 5 README/changelog.
+- Phase 4 cutover (needs approval), Phase 5 README/changelog polish after cutover, ESLint (O-8), possible slice 11 for legacy features (ADR-17: rest-day cardio is now covered; home routine, daily Garmin check-in and photos are not).

@@ -1,57 +1,60 @@
-# 06 — Status (end of autonomous run, 2026-10-06)
+# 06 — Status (end of second autonomous run, 2026-10-06)
 
-Branch: **`v2`** (8 commits ahead of `main`; `main` is still the live v1 app, ADR-21). Nothing has been pushed or deployed. The real v1 migration has not been run. No existing data or history was touched.
+Branch **`v2`**, 14 commits ahead of `main`. Nothing pushed, nothing deployed, no real migration, no data deleted. `main` is still the live v1 (plus the two docs commits).
 
-## What's built
+## What's built (slices 1–10 complete)
 
-| Slice | Done | Where |
-|---|---|---|
-| Phase 2 | TypeScript domain (types, dates, rest parsing, supersets, muscles, warm-up, **double-progression engine**, deload, volume/PRs, history derivation); IndexedDB v2 schema additive over v1's `kv`; repository; backup contract; **v7/v8 importer**; **v1→v2 migration planner with dry-run report** + fixtures recovered from git | `src/domain`, `src/data`, `docs/02-architecture.md` |
-| 1 Skeleton | Vite + React + TS, PWA (precache, auto-update toast, generated icons), **Slate dark default + Chalk light toggle + Auto**, 5-tab bottom nav, 84 KB gzipped, zero CDN | `src/app`, `src/styles`, `public/icons` |
-| 2 Backup | Download backup JSON (stamps last-backup), restore from file/paste with format check + replace confirmation; **migration screen**: v1 backup download → dry-run counts and warnings → explicit Apply; "Start fresh" keeps v1; Settings v1 section; typed-confirm Reset app / Delete v1 | `src/features/settings` |
-| 3 Programs | Import v7 file or paste (every problem listed with its JSON path; `note`/`notes` both accepted; SS-A/SS-B pairing; duplicate-id rejection), list, set active, day detail with supersets + coach notes, export v8, delete | `src/features/programs`, `public/samples/program-v7-example.json` |
-| 4 Session | Day picker + date stepper, lazy session on first set, superset grouping, one open card, coach notes always visible, last session + suggestion + "why" sheet, warm-up check rows from the live load, load/reps steppers (long-press coarse, tap-to-type), **6-button RIR row = save**, undo toast, edit/delete via sheet, **rest timer** (timestamp-based, +30/skip, beep/haptic/toast, wake lock), **auto-advance**, skip, one-off swap (+undo), add exercise, extra sets, finish sheet (duration, sleep, energy, pain, notes, optional watch data), **summary** (sets, duration, PRs, "go up next time"), reopen/edit after finish | `src/features/session` |
-| 5 Progression | Engine drives every card and the summary; Settings → progression defaults (increments per load type, target RIR); **per-exercise overrides** (increment, target RIR, confirm-twice) from the card's why-sheet, stored on the program (v8 fields) and pushed into the open session; Settings → Training: **deload switch**, timer auto-start/beep/vibrate | `src/data/programOverrides.ts`, `OverridesPanel.tsx`, `TrainingSection.tsx` |
+| Slice | Summary |
+|---|---|
+| 1–5 | See the previous status (shell, theme, backup/migration screen, program import, session mode, progression engine). |
+| 6 | **History → Body**: bodyweight quick-log, 7-day average + delta vs previous week, 90-day chart, edit/delete; **weekly check-in** (sleep avg, HRV status, fatigue 1–10, back pain 0–10, adherence %, notes) with week stepper; **rest-day cardio** (type + minutes) with weekly total. IndexedDB v3 adds `checkins` and `cardio`; upgrade test proves v2 data survives. |
+| 7 | **History → Exercises**: searchable list (best ever, sessions, last date), detail with Best / e1RM / Volume chart and per-session set rows. **History → Week**: sessions, hard sets (RIR ≤ 3, supersets count normally) per muscle vs the active program's planned sets, tap a session to open it in Train. |
+| 8 | **Report**: week stepper → Coach Report markdown (week range, each session with duration, top set per exercise load × reps @ RIR plus all sets, skips/swaps/adds, watch data, pain/sleep/energy/notes; progression suggestions for next week; hard sets per muscle table; bodyweight 7-day avg + delta + weigh-ins; weekly check-in; cardio) → Copy / download `.md`. Golden-file test. |
+| 9 | **Settings** complete: theme, units, deload, timer sound/vibrate/auto-start, increments + target RIR, backup/restore, optional **PIN lock**, v1 section, danger zone, build stamp. Backup-age reminder on the Train tab. |
+| 10 | **Polish**: all controls ≥ 44 px, boot skeleton → CLS 0, AA contrast (ADR-23), `<main>` landmark, favicon, haptic on RIR tap, lazy migration chunk, manifest `id`. **Lighthouse 12 mobile: performance 99, accessibility 100, best practices 100, TBT 0 ms, LCP 1.7 s on throttled 4G.** |
+| extra | `npm run dryrun -- <v1-export.json>` runs the migration planner on a real export on the PC (writes nothing). `.github/workflows/deploy.yml` (inert until cutover). One-time cleanup of v1's `trainloop-vNN` caches on first v2 load. `03-gym-test-checklist.md`, `04-changelog.md`. |
 
 ## What's tested
 
-`npm test`: **99 tests, 10 files**, all green. `npm run build`: typecheck (strict) + Vite + PWA, clean.
+`npm test`: **111 tests, 14 files**, green. `npm run build`: strict typecheck + Vite + Workbox, clean. Bundle 87 KB gzipped + 7 KB lazy migration chunk.
 
-- `rest` (ranges, units, zero, garbage) · `supersets` (prefix parse, pairing, explicit v8 groups, display grouping) · `muscles` (24 names) · `warmup` (rounding, floors, schemes) · `progression` (16 cases: qualify rule, increments per load type and override, hold/add-reps, fail −7.5 %, rep-floor guards, heaviest-set anchor, deload exclusion, confirm-twice, per-exercise RIR, bodyweight) · `volume` (hard sets, tonnage, weeks, PRs, rolling average) · `programImport` (master-prompt v7 example verbatim, note/notes, SS pairing, lossless round trip, v8 overrides, 10 error cases, warnings) · `v1-to-v2` (counts, date-based program linking, snapshot-by-id, RIR mapping, swaps/extras, watch/notes/bodyweight/legacy, unmatched history warning, determinism, **real IndexedDB upgrade keeps `kv` byte-equal**) · `sessionLogic` (create incl. deload, log/update/remove, extra sets, skip, swap/undo, add, rest, finish, summary) · `programOverrides`.
-- Browser-verified in the built-in browser at 375×812 on the synthetic v1 seed: migration dry run + apply, theme toggle, program paste-import + detail, logging sets, timer, auto-advance, warm-up rows, typed loads, finish + summary, reopen, overrides save.
+New since last time: `checkin` (7-day stats, week lookup, cardio), `db` (v2→v3 upgrade keeps everything incl. `kv`; backup round-trip with/without the new arrays), `analytics` (exercise index, chart series, planned sets per muscle, week summary), `report` (golden snapshot + empty week), `programOverrides`. Browser-verified at 375×812: Body logging, check-in, cardio, exercise detail charts, week view, report generation, PIN set/lock/unlock/remove, Lighthouse runs on the production build.
 
 ## What's open
 
-See `05-open-issues.md`. Headline: **O-1** real-data dry run, **O-2** not deployed, **O-3** iOS foreground-only timer signal, **O-5** undo toast placement.
+`05-open-issues.md`. Headline: O-1 real dry run, O-2 deploy (both yours), O-3 iOS foreground-only beep, O-5/O-6 gym-feel items.
 
-## Exactly what to test on your phone
+## Exactly what to test on your phone (slices 6–10)
 
-The app is not deployed (hard stop), so test over the LAN. On the PC:
+Same setup as before: `npm run build && npm run preview -- --host`, open `http://<pc-ip>:4173/trainloop/` in Safari (plain http: no SW, no install). Fresh empty v2.
 
-```bash
-npm run build && npm run preview -- --host
-```
+1. **Body**: History → Body. Log today's weight. Log two more for earlier dates (change the date field). The 7-day avg and the "vs prev 7" tile update. Tap a row → Edit / Delete.
+2. **Check-in**: fill sleep, fatigue, back pain, adherence, HRV, a note → Save. Step ‹ to last week → empty form; step › back → your values.
+3. **Cardio**: log 45 min walk for today → weekly total shows. Tap the row → Delete.
+4. **Exercises**: after logging a session (slice 4 steps), History → Exercises lists it with best ever. Open it: Best / e1RM / Volume toggle; chart needs ≥ 2 sessions, otherwise "One entry so far".
+5. **Week**: hard sets per muscle vs plan bars turn green/amber/red. Tap the session row → Train opens on that date.
+6. **Report**: Report → Generate → Copy → paste into Notes and read it: top sets, suggestions, muscle table, bodyweight, check-in, cardio. Download .md → Files.
+7. **PIN**: Settings → Security → Set PIN 1234. Kill the app, reopen → PIN screen; wrong PIN shakes a "Wrong PIN"; right PIN enters. Remove PIN.
+8. **Backup reminder**: after 3 sessions with no backup, a banner appears on Train; Back up → Settings; after downloading it disappears.
+9. **Targets**: every button is comfortably tappable with a thumb; nothing jumps on load; tab labels readable.
 
-Open `http://<your-pc-ip>:4173/trainloop/` in Safari on the iPhone (same Wi-Fi). Over plain http the service worker and "Add to Home Screen" won't work; everything else does. This is a **fresh, empty** v2 — it does not see your real v1 data (that lives in the Safari origin of the GitHub Pages site).
+## Cutover plan (for approval — nothing below has been executed)
 
-1. **Theme**: Settings → Dark / Light / Auto. Check legibility of the RIR row colours in both.
-2. **Import**: Programs → Import → Choose JSON file → pick the coach's v7 file (or `public/samples/program-v7-example.json` from the PC). Confirm: notes show, SS-A/SS-B appear as one "Superset" group, rest "2-3min" shows as "3 min". Set it active.
-3. **Train → today**: the correct day opens (or Rest). Expand exercise 1. Read the coach note. Tap the load value, type a number, confirm the warm-up rows fill (50/70/85 %). Tap a warm-up row to check it.
-4. **Log a set**: set load/reps with the steppers (long-press − / + for big steps), tap an RIR button. Expect: saved row appears, toast with Undo, session bar with "1 of N" and a rest countdown. Tap +30, tap ✕ to skip rest.
-5. **Timer in background**: log a set, lock the phone or switch apps for 30 s, come back. The countdown must show the right remaining time; if it ended while away you get one beep + "Rest done". Beep only sounds while the app is open on screen (iOS).
-6. **Auto-advance**: log the last set of an exercise; 0.75 s later the card collapses and the next one opens and scrolls into view. Check the new card isn't hidden under the sticky header (O-6).
-7. **Undo / edit / delete**: Undo on the toast; tap a saved row → Edit (changes values) and Delete.
-8. **Skip / swap / add**: Skip an untouched exercise; Swap one (keeps sets/reps), Undo swap; + Add exercise at the bottom.
-9. **Finish**: tap Finish, fill sleep/energy/notes, Finish workout. Summary card shows sets, duration, PRs, "go up next time". Tap Reopen, change a set, Finish again, confirm no auto-advance while editing a finished session.
-10. **Next session suggestion**: on the next day of the same exercise (step the date forward with ›, pick the same day pill) the card shows "Last · date" and the suggestion line; tap ⓘ, read the reasoning, try "This exercise only" overrides.
-11. **Deload**: Settings → Training → Deload on; step to a new date; cards show half the sets and "target … @ RIR 4"; the header has a Deload chip.
-12. **Backup**: Settings → Download backup. Open the file in Files, check it has `formatVersion: 2`. Restore it; counts should match.
-13. **Danger zone**: Reset app → type RESET. App returns to empty.
+Preconditions: you have tested on the phone over the LAN and are happy; the real dry run (step 1) shows matching set counts and only expected warnings.
 
-What I most want to hear back: RIR-row size with sweaty thumbs (ADR-12 check), whether the 6 buttons beat the old 4 labels, timer behaviour on lock, and the auto-advance scroll position.
+1. **Real dry run on the PC.** On the phone (live v1 site): Profile → Data controls → Export all data (JSON) → AirDrop/Files to the PC. Run `npm run dryrun -- trainloop-YYYY-MM-DD.json`. Read the warnings. If any exercise shows as "stub snapshot" or falls back to position, I fix the matching rule and re-run before anything else. Keep that export file; it is also your v1 backup.
+2. **Merge.** `git checkout main && git merge --ff-only v2` (fast-forward: `v2` contains `main`). `main` now holds the Vite app at the root and v1 under `legacy/v1/`.
+3. **Pages source.** GitHub → repo Settings → Pages → Source: **GitHub Actions** (currently "Deploy from a branch: main / root"). Until this switch, a push would serve the Vite `index.html` without a build — so switch first, then push.
+4. **Push** `main`. The workflow runs tests + build and deploys `dist/` to `https://shayanmomeni.github.io/trainloop/`. Takes ~2 minutes. Check the Actions tab is green.
+5. **First open on the phone (same Safari origin as v1).** The v1 service worker is replaced by the Workbox one (same `sw.js` path). The app boots, finds the v1 blob in IndexedDB and shows the **migration screen**: tap **Download v1 backup** (second copy), read the dry-run counts (they must match step 1), tap **Apply**. This is the only write, and it is your tap.
+6. **Verify**: Train shows WAR MODE v4.1 as active (or import the coach's current v7 and set it active); History → Exercises shows the migrated history; Settings → Backup → download a v2 backup immediately.
+7. **Install**: Share → Add to Home Screen; delete the old v1 home-screen icon. Airplane-mode test. Then the gym checklist (`03-gym-test-checklist.md`).
+8. **After one clean week**: Settings → Danger zone → Delete v1 data (typed confirmation). v1 is also still in git history and in the two backup files.
+
+Rollback at any point before step 8: Pages → Source back to "branch: main", `git revert -m 1` is not needed because the merge is a fast-forward; instead `git reset --hard bda8fd8` on a new branch `rollback`, set Pages to that branch, push. v1 reads its own untouched IndexedDB blob and continues as before. (I would not do the reset on `main` without you.)
 
 ## Next 3 steps
 
-1. **Real dry run (O-1).** On the phone, in the live v1 site's Safari origin, we need the v1 export: v1 → Profile → Data controls → Export all data (JSON). Drop that file (photos stripped) into `src/data/migrations/fixtures/` as a test fixture, run `planMigration` on it, read every warning, fix matching rules if any exercise falls back to position. Only then plan the cutover.
-2. **Slices 6–8**: deload nudge test + gym verification (6), History & analytics with bodyweight log (7), Coach Report markdown with golden-file test (8).
-3. **Phase 4 cutover plan**: merge `v2` → `main`, switch Pages source to GitHub Actions (ADR-08), deploy, open the live site → migration screen → backup → dry run → Apply (Shayan's tap), then `03-gym-test-checklist.md`.
+1. You: run the real dry run (step 1) and send me the output.
+2. Me: fix any matching warnings, then wait for your go on steps 2–4.
+3. You: steps 5–7 on the phone with the gym checklist; then we decide on slice 11 (home routine / Garmin check-in / photos) and O-5/O-6 from gym feedback.

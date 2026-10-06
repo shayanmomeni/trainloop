@@ -277,3 +277,21 @@ TypeScript types for Program, Day, Exercise, Session, SessionExercise, SetLog, B
 **Decision.** ESLint and Prettier (ADR-07) are not installed in the autonomous run; `tsc --noEmit` with `strict`, `noUncheckedIndexedAccess`, `noUnusedLocals/Parameters` is the gate, enforced by `npm run build`. Adding ESLint is a short task for the polish slice and is tracked in `05-open-issues.md`.
 
 **Why.** Tool-version drift between ESLint 9 flat config and typescript-eslint has cost more than one afternoon elsewhere; the type checker catches the bug classes that matter for this codebase.
+
+---
+
+## ADR-23 — Secondary text tokens lifted to WCAG AA (deviation from the handoff spec)
+
+**Context.** Lighthouse flagged `--text-faint` (Slate `#66707F`, Chalk `#9A958A`) at 3.4:1 and 2.5:1 on the card surface. The spec uses that token for 12–13 px meta text, labels and the tab bar.
+
+**Decision.** Slate: faint `#8792A3`, done `#828C9A`. Chalk: dim `#5E5A52`, faint `#66625A`, done `#7A756B`. Hues unchanged, lightness moved until ≥4.5:1 on `--card`. Tab labels 10 → 11 px.
+
+**Why.** Meta text is read at arm's length under gym lighting; AA is the floor, not a nicety. The token roles and every other spec value stay as designed.
+
+---
+
+## ADR-24 — "Lighthouse PWA pass" means installability + offline, measured as follows
+
+**Context.** Lighthouse 12 removed the PWA category. The master prompt's acceptance criterion needs a concrete replacement.
+
+**Decision.** Pass = (1) Lighthouse mobile performance ≥ 90, accessibility = 100, best practices = 100, CLS < 0.1; (2) manifest with `id`, `start_url`, `scope`, `display: standalone`, 192/512 `any` and 512 `maskable` icons, `apple-touch-icon`; (3) Workbox precache of every built asset, verified by loading the installed app in airplane mode; (4) Chrome DevTools → Application → Manifest shows no installability errors on the deployed https URL. (1) is automated locally (`vite preview` + headless Chrome) and recorded in `06-status.md`; (2)–(4) are gym-checklist items after cutover because they need https.

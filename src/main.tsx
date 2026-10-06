@@ -10,6 +10,12 @@ import { installAudioUnlock } from './ui/sound';
 
 installAudioUnlock();
 
+// One-time: drop the v1 service worker's caches (trainloop-v53 etc.) after cutover.
+// Workbox only cleans its own; v1's cache-first entries would otherwise sit around forever.
+if ('caches' in window) {
+  void caches.keys().then(keys => Promise.all(keys.filter(k => /^trainloop-v\d+$/.test(k)).map(k => caches.delete(k)))).catch(() => undefined);
+}
+
 // Service worker: precached build, auto-update with a reload prompt (ADR-05).
 const updateSW = registerSW({
   onNeedRefresh() {
