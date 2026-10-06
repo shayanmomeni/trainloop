@@ -105,7 +105,7 @@ export function ExerciseCard({ se, index, history, settings, expanded, finished,
             <div className="suggestion">
               <Icon name="trendUp" size={13} />
               <span style={{ flex: 1 }}>{suggestion.message}</span>
-              <button className="btn-icon" style={{ width: 32, height: 32, border: 'none' }} onClick={() => setShowWhy(true)} aria-label="Why this suggestion"><Icon name="info" size={14} /></button>
+              <button className="btn-icon" style={{ width: 44, height: 44, border: 'none', margin: '-10px -8px -10px 0' }} onClick={() => setShowWhy(true)} aria-label="Why this suggestion"><Icon name="info" size={16} /></button>
             </div>
           </div>
 

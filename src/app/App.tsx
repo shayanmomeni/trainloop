@@ -34,7 +34,15 @@ export function App() {
     return () => window.removeEventListener('hashchange', apply);
   }, []);
 
-  if (!s.ready) return <div className="gate"><div className="faint">Loading…</div></div>;
+  // Boot skeleton keeps the same geometry as the loaded shell (title row + tab bar) → no layout shift.
+  if (!s.ready) {
+    return (
+      <div className="app">
+        <main className="container"><h1 className="hdr-title" aria-busy="true">Train</h1></main>
+        <TabBar active="train" onPick={() => undefined} />
+      </div>
+    );
+  }
   if (s.bootError) {
     return (
       <div className="gate"><div className="card card-pad col gap-2" style={{ maxWidth: 380 }}>
@@ -49,26 +57,32 @@ export function App() {
 
   return (
     <div className="app">
-      <div className="container">
+      <main className="container">
         {s.tab === 'train' && <TrainScreen />}
         {s.tab === 'programs' && <ProgramsScreen />}
         {s.tab === 'history' && <HistoryScreen />}
         {s.tab === 'report' && <ReportScreen />}
         {s.tab === 'settings' && <SettingsScreen />}
-      </div>
+      </main>
 
-      <nav className="tabbar" aria-label="Main">
-        <div className="tabbar-inner">
-          {TABS.map(t => (
-            <button key={t.id} className={`tab-btn${s.tab === t.id ? ' active' : ''}`} onClick={() => setTab(t.id)} aria-current={s.tab === t.id ? 'page' : undefined}>
-              <Icon name={t.icon} size={22} />
-              <span className="lbl">{t.label}</span>
-            </button>
-          ))}
-        </div>
-      </nav>
+      <TabBar active={s.tab} onPick={setTab} />
 
       <Toast aboveBar={barVisible} />
     </div>
+  );
+}
+
+function TabBar({ active, onPick }: { active: Tab; onPick: (t: Tab) => void }) {
+  return (
+    <nav className="tabbar" aria-label="Main">
+      <div className="tabbar-inner">
+        {TABS.map(t => (
+          <button key={t.id} className={`tab-btn${active === t.id ? ' active' : ''}`} onClick={() => onPick(t.id)} aria-current={active === t.id ? 'page' : undefined}>
+            <Icon name={t.icon} size={22} />
+            <span className="lbl">{t.label}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }

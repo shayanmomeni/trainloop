@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from '@/domain/types';
 import { isoDate } from '@/domain/dates';
 import * as repo from './repo';
 import { allExerciseIds, parseProgramJSON, type ImportResult } from './import/programImport';
-import { formatReport, planMigration, type MigrationPlan } from './migrations/v1-to-v2';
+import type { MigrationPlan } from './migrations/v1-to-v2';
 import { applyTheme } from '@/app/theme';
 import { applyOverridesToProgram, applyOverridesToSession, type Overrides } from './programOverrides';
 
@@ -230,6 +230,8 @@ export async function v1RawJSON(): Promise<string | null> {
 export async function runMigrationDryRun(): Promise<void> {
   const blob = await repo.readV1Blob();
   if (!blob) { publish({ migrationPending: false }); return; }
+  // Lazy: the planner embeds the two recovered v1 programs (~40 KB); only a migrating device needs them.
+  const { planMigration, formatReport } = await import('./migrations/v1-to-v2');
   const plan = planMigration(blob.data, { now: Date.now(), source: blob.from, bytes: blob.bytes });
   const text = formatReport(plan.report);
   console.info('[migration dry run]\n' + text);

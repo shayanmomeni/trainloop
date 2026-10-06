@@ -5,6 +5,7 @@ import type { ExerciseSnapshot, SetLog } from '@/domain/types';
 import type { WarmupPlan } from '@/domain/warmup';
 import { loadUnit } from '@/domain/progression';
 import { Stepper } from '@/ui/Stepper';
+import { haptic } from '@/ui/toastBus';
 
 export const RIR_OPTIONS: { rir: number; failed: boolean; label: string; sub: string; cls: string }[] = [
   { rir: 4, failed: false, label: '4+', sub: 'easy', cls: 'info' },
@@ -96,6 +97,7 @@ export function EntryBlock({ setNumber, total, snapshot, initialLoad, initialRep
 
   const changeLoad = (v: number) => { setTouched(true); setLoad(v); onDraftLoad?.(v); };
   const save = (rir: number, failed: boolean) => {
+    haptic(15);
     onSave({ kind: 'working', load: isBw ? 0 : load, reps, rir, failed, loggedAt: existing?.loggedAt ?? Date.now() });
     setTouched(false);
   };

@@ -111,9 +111,9 @@ function CheckInCard() {
       <div className="row between">
         <h3>Weekly check-in</h3>
         <div className="row gap-1">
-          <button className="btn-icon" style={{ width: 36, height: 36 }} onClick={() => setWeekStart(shiftISO(weekStart, -7))} aria-label="Previous week"><Icon name="chevronLeft" size={14} /></button>
+          <button className="btn-icon" onClick={() => setWeekStart(shiftISO(weekStart, -7))} aria-label="Previous week"><Icon name="chevronLeft" size={14} /></button>
           <span className="tiny dim mono">{weekStart.slice(5)} → {shiftISO(weekStart, 6).slice(5)}</span>
-          <button className="btn-icon" style={{ width: 36, height: 36 }} disabled={weekStart >= weekStartOf(isoDate())} onClick={() => setWeekStart(shiftISO(weekStart, 7))} aria-label="Next week"><Icon name="chevronRight" size={14} /></button>
+          <button className="btn-icon" disabled={weekStart >= weekStartOf(isoDate())} onClick={() => setWeekStart(shiftISO(weekStart, 7))} aria-label="Next week"><Icon name="chevronRight" size={14} /></button>
         </div>
       </div>
       {stored && !dirty && <div className="tiny" style={{ color: 'var(--success)' }}>✓ Saved {new Date(stored.updatedAt).toLocaleDateString('en-GB')}</div>}

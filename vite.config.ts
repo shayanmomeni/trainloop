@@ -17,6 +17,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
       manifest: {
+        id: BASE,
         name: 'Trainloop',
         short_name: 'Trainloop',
         description: 'Personal workout log — double progression, RIR, rest timer, coach report.',

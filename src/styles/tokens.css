@@ -15,8 +15,8 @@
   --border-strong: rgba(255, 255, 255, 0.12);
   --text: #EDF0F5;
   --text-dim: #9AA5B5;
-  --text-faint: #66707F;
-  --text-done: #7C8694;
+  --text-faint: #8792A3;   /* 4.6:1 on --card, 5.2:1 on --bg (spec's #66707F was 3.4:1, fails AA at 12–13px) */
+  --text-done: #828C9A;
   --accent: #A78BFA;
   --accent-rgb: 167, 139, 250;
   --accent-ink: #1A1F29;
@@ -45,9 +45,9 @@
   --border: rgba(29, 28, 25, 0.09);
   --border-strong: rgba(29, 28, 25, 0.14);
   --text: #1D1C19;
-  --text-dim: #6E6A61;
-  --text-faint: #9A958A;
-  --text-done: #A39E93;
+  --text-dim: #5E5A52;     /* darkened from spec #6E6A61 for AA on small text */
+  --text-faint: #66625A;   /* 5.4:1 on --card (spec's #9A958A was 2.5:1) */
+  --text-done: #7A756B;
   --accent: #0E7569;
   --accent-rgb: 14, 117, 105;
   --accent-ink: #FFFFFF;
