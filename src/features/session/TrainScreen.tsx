@@ -2,7 +2,7 @@
 // rest timer, auto-advance, finish + summary. Sessions are created lazily on
 // the first logged set (no "start" button); a draft lives in memory until then.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getState, saveSession, setSessionBarVisible, setTab, useStore } from '@/data/store';
+import { getState, saveSession, setSessionBarVisible, setTab, takeTrainRequest, useStore } from '@/data/store';
 import type { DayKey, Session, SetLog } from '@/domain/types';
 import { DAY_ORDER } from '@/domain/types';
 import { dayKeyOf, formatDateLong, isoDate, shiftISO, titleCase } from '@/domain/dates';
@@ -27,8 +27,9 @@ export function useSessionBarVisible(): boolean { return useStore().sessionBarVi
 export function TrainScreen() {
   const s = useStore();
   const program = s.programs.find(p => p.active) ?? null;
-  const [viewDate, setViewDate] = useState(isoDate());
-  const [dayKey, setDayKey] = useState<DayKey>(dayKeyOf(viewDate));
+  const req = useRef(takeTrainRequest());
+  const [viewDate, setViewDate] = useState(req.current?.date ?? isoDate());
+  const [dayKey, setDayKey] = useState<DayKey>(req.current?.dayKey ?? dayKeyOf(viewDate));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [sheet, setSheet] = useState<{ mode: 'swap'; exerciseId: string } | { mode: 'add' } | null>(null);

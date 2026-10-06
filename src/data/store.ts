@@ -38,6 +38,16 @@ export function setSessionBarVisible(v: boolean): void {
   if (state.sessionBarVisible !== v) publish({ sessionBarVisible: v });
 }
 
+/** Ask the Train tab to open a specific date/day (consumed once by TrainScreen). */
+let trainRequest: { date: string; dayKey: import('@/domain/types').DayKey } | null = null;
+export function openTrainOn(date: string, dayKey: import('@/domain/types').DayKey): void {
+  trainRequest = { date, dayKey };
+  setTab('train');
+}
+export function takeTrainRequest(): { date: string; dayKey: import('@/domain/types').DayKey } | null {
+  const r = trainRequest; trainRequest = null; return r;
+}
+
 let state: State = {
   ready: false, bootError: null, tab: 'train',
   programs: [], sessions: [], bodyweight: [], checkins: [], cardio: [], settings: DEFAULT_SETTINGS, meta: null, legacy: {},
