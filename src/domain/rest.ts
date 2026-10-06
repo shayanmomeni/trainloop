@@ -23,6 +23,7 @@ export function parseRestSeconds(text: string): number | null {
 }
 
 export function formatRest(sec: number): string {
+  if (sec <= 0) return 'none';
   if (sec % 60 === 0) return `${sec / 60} min`;
   if (sec > 90) return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} min`;
   return `${sec} s`;

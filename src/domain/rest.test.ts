@@ -32,5 +32,6 @@ describe('formatRest', () => {
     expect(formatRest(180)).toBe('3 min');
     expect(formatRest(90)).toBe('90 s');
     expect(formatRest(150)).toBe('2:30 min');
+    expect(formatRest(0)).toBe('none');
   });
 });

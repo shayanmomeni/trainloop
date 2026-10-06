@@ -1,0 +1,53 @@
+{
+  "name": "5-DAY UL+DELTS v7 (example)",
+  "description": "Example v7 file in the exact master-prompt format. Upper/lower + delts, 5 days, Tuesday and Friday rest.",
+  "days": {
+    "saturday": {
+      "code": "d1", "label": "SAT", "title": "CHEST + BACK",
+      "exercises": [
+        { "id": "v7-d1-1", "code": "4329", "name": "Incline Press (neutral grip)", "sets": 3, "repsMin": 6, "repsMax": 10, "rest": "2-3min", "loadType": "plate", "warmup": true, "notes": "Upper chest priority. Full ramp-up. RIR 1-2" },
+        { "id": "v7-d1-2", "code": "3044", "name": "Lat Pulldown (wide)", "sets": 3, "repsMin": 8, "repsMax": 12, "rest": "2min", "loadType": "stack", "warmup": false, "notes": "Width. Chest up, no leaning back past 15°." },
+        { "id": "v7-d1-3", "code": "3045", "name": "Chest-supported Row", "sets": 3, "repsMin": 8, "repsMax": 12, "rest": "90s", "loadType": "stack", "warmup": false, "notes": "Lower back history: keep chest on the pad the whole set." },
+        { "id": "v7-d1-4", "code": "DB", "name": "SS-A DB Lateral Raise", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "0s", "loadType": "dumbbell", "warmup": false, "notes": "Pause at top." },
+        { "id": "v7-d1-5", "code": "CBL", "name": "SS-B Cable Face Pull", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "60-90s", "loadType": "stack", "warmup": false, "notes": "" }
+      ]
+    },
+    "sunday": {
+      "code": "d2", "label": "SUN", "title": "LEGS A",
+      "exercises": [
+        { "id": "v7-d2-1", "code": "4023", "name": "45° Leg Press", "sets": 4, "repsMin": 8, "repsMax": 12, "rest": "2-3min", "loadType": "plate", "warmup": true, "notes": "NOT below 90° — lower back. Feet mid-platform." },
+        { "id": "v7-d2-2", "code": "3003", "name": "Seated Leg Curl", "sets": 3, "repsMin": 10, "repsMax": 12, "rest": "90s", "loadType": "stack", "warmup": false, "notes": "3-sec eccentric." },
+        { "id": "v7-d2-3", "code": "3018", "name": "Standing Calf Raise", "sets": 4, "repsMin": 8, "repsMax": 12, "rest": "60s", "loadType": "stack", "warmup": false, "notes": "Pause at stretch." },
+        { "id": "v7-d2-4", "code": "BW", "name": "Hanging Leg Raise", "sets": 3, "repsMin": 8, "repsMax": 15, "rest": "60s", "loadType": "bodyweight", "warmup": false, "notes": "" }
+      ]
+    },
+    "monday": {
+      "code": "d3", "label": "MON", "title": "DELTS + ARMS",
+      "exercises": [
+        { "id": "v7-d3-1", "code": "4363", "name": "Shoulder Press (machine)", "sets": 3, "repsMin": 8, "repsMax": 12, "rest": "2min", "loadType": "plate", "warmup": true, "notes": "Ribs down. Stop if the back talks." },
+        { "id": "v7-d3-2", "code": "DB", "name": "SS-A Seated DB Lateral Raise", "sets": 3, "repsMin": 15, "repsMax": 20, "rest": "0s", "loadType": "dumbbell", "warmup": false, "notes": "" },
+        { "id": "v7-d3-3", "code": "CBL", "name": "SS-B Rear Delt Cable Pull", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "60s", "loadType": "stack", "warmup": false, "notes": "Per arm." },
+        { "id": "v7-d3-4", "code": "3010", "name": "Biceps Curl (machine)", "sets": 3, "repsMin": 10, "repsMax": 12, "rest": "60s", "loadType": "stack", "warmup": false, "notes": "" },
+        { "id": "v7-d3-5", "code": "CBL", "name": "Triceps Pushdown", "sets": 3, "repsMin": 10, "repsMax": 12, "rest": "60s", "loadType": "stack", "warmup": false, "notes": "" }
+      ]
+    },
+    "wednesday": {
+      "code": "d4", "label": "WED", "title": "UPPER B",
+      "exercises": [
+        { "id": "v7-d4-1", "code": "DB", "name": "DB Flat Bench Press", "sets": 3, "repsMin": 8, "repsMax": 12, "rest": "2min", "loadType": "dumbbell", "warmup": true, "notes": "Ramp-up." },
+        { "id": "v7-d4-2", "code": "BW", "name": "Pull-ups", "sets": 3, "repsMin": 4, "repsMax": 10, "rest": "2-3min", "loadType": "bodyweight", "warmup": false, "notes": "AMRAP quality." },
+        { "id": "v7-d4-3", "code": "3014", "name": "Chest Crossover", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "75s", "loadType": "stack", "warmup": false, "notes": "1-sec squeeze." },
+        { "id": "v7-d4-4", "code": "DB", "name": "DB Shrugs", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "60s", "loadType": "dumbbell", "warmup": false, "notes": "No rolling." }
+      ]
+    },
+    "thursday": {
+      "code": "d5", "label": "THU", "title": "LEGS B",
+      "exercises": [
+        { "id": "v7-d5-1", "code": "4352", "name": "Hip Thrust (machine)", "sets": 4, "repsMin": 10, "repsMax": 12, "rest": "2min", "loadType": "plate", "warmup": true, "notes": "Ramp-up. 1-sec glute squeeze. Not below flat." },
+        { "id": "v7-d5-2", "code": "3001", "name": "Leg Extension", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "90s", "loadType": "stack", "warmup": false, "notes": "" },
+        { "id": "v7-d5-3", "code": "3002", "name": "Lying Leg Curl", "sets": 3, "repsMin": 10, "repsMax": 12, "rest": "90s", "loadType": "stack", "warmup": false, "notes": "" },
+        { "id": "v7-d5-4", "code": "3027", "name": "Seated Calf Press", "sets": 3, "repsMin": 12, "repsMax": 15, "rest": "60s", "loadType": "stack", "warmup": false, "notes": "3-sec stretch." }
+      ]
+    }
+  }
+}

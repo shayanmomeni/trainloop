@@ -25,8 +25,9 @@ export function guessMuscles(name: string): MuscleGroup[] {
   if (/shrug/.test(n)) return ['back'];
   if (/tricep|pushdown|skull|dip/.test(n)) return n.includes('dip') ? ['chest', 'triceps'] : ['triceps'];
   if (/bicep|curl/.test(n) && !/leg curl|wrist/.test(n)) return ['biceps'];
+  // Rows/pulldowns before chest: "Chest-supported Row" is a back exercise.
+  if (/pull-?up|pulldown|\brow\b|\blat\b|pullover|chin-?up/.test(n)) return ['back'];
   if (/chest|crossover|butterfly|pec|bench|incline press|fly/.test(n)) return ['chest'];
-  if (/pull-?up|pulldown|row|lat |pullover|chin/.test(n)) return ['back'];
   if (/calf/.test(n)) return ['calves'];
   if (/leg curl|hamstring|rdl|romanian|good morning|nordic/.test(n)) return ['hamstrings'];
   if (/hip thrust|glute|booty|abduction|kickback/.test(n)) return ['glutes'];

@@ -23,8 +23,13 @@ export function App() {
 
   // Restore the tab from the hash (back-swipe safe) once on load.
   useEffect(() => {
-    const h = location.hash.replace('#', '') as Tab;
-    if (TABS.some(t => t.id === h)) setTab(h);
+    const apply = () => {
+      const h = location.hash.replace('#', '') as Tab;
+      if (TABS.some(t => t.id === h)) setTab(h);
+    };
+    apply();
+    window.addEventListener('hashchange', apply);
+    return () => window.removeEventListener('hashchange', apply);
   }, []);
 
   if (!s.ready) return <div className="gate"><div className="faint">Loading…</div></div>;
