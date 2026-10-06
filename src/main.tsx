@@ -6,6 +6,9 @@ import './styles/base.css';
 import { App } from './app/App';
 import { boot } from './data/store';
 import { toast } from './ui/toastBus';
+import { installAudioUnlock } from './ui/sound';
+
+installAudioUnlock();
 
 // Service worker: precached build, auto-update with a reload prompt (ADR-05).
 const updateSW = registerSW({

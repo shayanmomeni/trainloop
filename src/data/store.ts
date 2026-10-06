@@ -27,12 +27,19 @@ export interface State {
   v1: { from: string; bytes: number } | null;
   migrationPlan: MigrationPlan | null;
   migrationReportText: string | null;
+  /** Train tab is showing a live session bar (toast anchors above it). */
+  sessionBarVisible: boolean;
+}
+
+export function setSessionBarVisible(v: boolean): void {
+  if (state.sessionBarVisible !== v) publish({ sessionBarVisible: v });
 }
 
 let state: State = {
   ready: false, bootError: null, tab: 'train',
   programs: [], sessions: [], bodyweight: [], settings: DEFAULT_SETTINGS, meta: null, legacy: {},
   migrationPending: false, v1: null, migrationPlan: null, migrationReportText: null,
+  sessionBarVisible: false,
 };
 const listeners = new Set<() => void>();
 
