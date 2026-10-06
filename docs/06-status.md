@@ -1,6 +1,6 @@
 # 06 — Status (end of second autonomous run, 2026-10-06)
 
-Branch **`v2`**, 14 commits ahead of `main`. Nothing pushed, nothing deployed, no real migration, no data deleted. `main` is still the live v1 (plus the two docs commits).
+Branch **`v2`**, 13 commits ahead of `main`. Nothing pushed, nothing deployed, no real migration, no data deleted. `main` is still the live v1 (plus the two docs commits).
 
 ## What's built (slices 1–10 complete)
 
@@ -51,7 +51,7 @@ Preconditions: you have tested on the phone over the LAN and are happy; the real
 7. **Install**: Share → Add to Home Screen; delete the old v1 home-screen icon. Airplane-mode test. Then the gym checklist (`03-gym-test-checklist.md`).
 8. **After one clean week**: Settings → Danger zone → Delete v1 data (typed confirmation). v1 is also still in git history and in the two backup files.
 
-Rollback at any point before step 8: Pages → Source back to "branch: main", `git revert -m 1` is not needed because the merge is a fast-forward; instead `git reset --hard bda8fd8` on a new branch `rollback`, set Pages to that branch, push. v1 reads its own untouched IndexedDB blob and continues as before. (I would not do the reset on `main` without you.)
+Rollback at any point before step 8: `git branch rollback bda8fd8 && git push origin rollback`, then Pages → Source → "Deploy from a branch: rollback / root". `main` is not rewritten. One caveat: once v2 has opened the phone's database it is at IndexedDB version 3, and v1 asks for version 1, so v1's IndexedDB read fails. v1 already handles that: it falls back to its `localStorage` mirror, which holds the same blob and which v2 never touches before "Delete v1 data". The v1 backup file from step 1 or 5 is the last resort (v1 → Profile → Data controls → Import).
 
 ## Next 3 steps
 
