@@ -8,6 +8,7 @@ import { TypedConfirm } from '@/ui/TypedConfirm';
 import { toast } from '@/ui/toastBus';
 import { BackupSection } from './BackupSection';
 import { IncrementsSection } from './IncrementsSection';
+import { TrainingSection } from './TrainingSection';
 
 export function SettingsScreen() {
   const s = useStore();
@@ -37,6 +38,8 @@ export function SettingsScreen() {
           <span className="chip chip-neutral">kg</span>
         </div>
       </div>
+
+      <TrainingSection />
 
       <IncrementsSection />
 

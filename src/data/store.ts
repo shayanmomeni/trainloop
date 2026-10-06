@@ -9,6 +9,7 @@ import * as repo from './repo';
 import { allExerciseIds, parseProgramJSON, type ImportResult } from './import/programImport';
 import { formatReport, planMigration, type MigrationPlan } from './migrations/v1-to-v2';
 import { applyTheme } from '@/app/theme';
+import { applyOverridesToProgram, applyOverridesToSession, type Overrides } from './programOverrides';
 
 export type Tab = 'train' | 'programs' | 'history' | 'report' | 'settings';
 
@@ -111,6 +112,21 @@ export async function deleteProgram(id: string): Promise<void> {
     await repo.putPrograms(programs);
   }
   publish({ programs });
+}
+
+export async function updateExerciseOverrides(programId: string, exerciseId: string, o: Overrides): Promise<void> {
+  const p = state.programs.find(x => x.id === programId);
+  if (!p) return;
+  const next = applyOverridesToProgram(p, exerciseId, o);
+  await repo.putProgram(next);
+  // Push into any unfinished session that carries this exercise so the open card reacts.
+  const sessions = await Promise.all(state.sessions.map(async s => {
+    if (s.finishedAt || !s.exerciseIds.includes(exerciseId)) return s;
+    const u = applyOverridesToSession(s, exerciseId, o);
+    if (u !== s) await repo.putSession(u);
+    return u;
+  }));
+  publish({ programs: state.programs.map(x => (x.id === programId ? next : x)), sessions });
 }
 
 export function activeProgram(): Program | null {

@@ -173,7 +173,7 @@ export function TrainScreen() {
                 return (
                   <div key={e.exerciseId} ref={el => { cardRefs.current[e.exerciseId] = el; }}>
                     <ExerciseCard se={session.exercises[idx]!} index={idx} history={hist.get(e.exerciseId) ?? []} settings={s.settings}
-                      expanded={expanded === e.exerciseId} finished={finished}
+                      expanded={expanded === e.exerciseId} finished={finished} programId={session.programId}
                       onToggle={() => { if (advance.current) window.clearTimeout(advance.current); setExpanded(prev => (prev === e.exerciseId ? null : e.exerciseId)); }}
                       h={handlersFor(e.exerciseId)} />
                   </div>

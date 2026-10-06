@@ -8,6 +8,7 @@ import { Icon } from '@/ui/Icon';
 import { ActionSheet, Sheet } from '@/ui/Sheet';
 import { EntryBlock, SavedSetRow, WarmupRows, fmtSet, rirLabel } from './SetEntry';
 import { isDone, workingCount } from './sessionLogic';
+import { OverridesPanel } from './OverridesPanel';
 
 export interface CardHandlers {
   onLogSet: (set: SetLog) => void;
@@ -21,8 +22,8 @@ export interface CardHandlers {
   onRemove: () => void;
 }
 
-export function ExerciseCard({ se, index, history, settings, expanded, finished, onToggle, h }: {
-  se: SessionExercise; index: number; history: ExerciseHistoryEntry[]; settings: Settings; expanded: boolean; finished: boolean; onToggle: () => void; h: CardHandlers;
+export function ExerciseCard({ se, index, history, settings, expanded, finished, programId, onToggle, h }: {
+  se: SessionExercise; index: number; history: ExerciseHistoryEntry[]; settings: Settings; expanded: boolean; finished: boolean; programId: string; onToggle: () => void; h: CardHandlers;
 }) {
   const snap = se.snapshot;
   const [showWhy, setShowWhy] = useState(false);
@@ -159,6 +160,7 @@ export function ExerciseCard({ se, index, history, settings, expanded, finished,
           <div className="row gap-2"><span className="chip chip-accent">{suggestion.action}</span><span className="chip chip-neutral">target RIR {targetRir}</span><span className="chip chip-neutral">+{increment} {snap.loadType === 'bodyweight' ? 'reps' : 'kg'}</span></div>
           <div className="small" style={{ lineHeight: 1.6 }}>{suggestion.reasoning}</div>
           <div className="tiny faint">Rule: all working sets at {snap.repsMax} reps with RIR ≤ {targetRir} → load +{increment}. A failed set → −7.5 %. Deload sessions don't count.</div>
+          <OverridesPanel programId={programId} snapshot={snap} />
         </div>
       </Sheet>
 
