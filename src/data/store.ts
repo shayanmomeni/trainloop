@@ -2,7 +2,7 @@
 // state object; every mutation goes through an action that first writes to
 // IndexedDB via repo.ts, then publishes the new state.
 import { useSyncExternalStore } from 'react';
-import type { BodyweightLog, Meta, Program, Session, Settings } from '@/domain/types';
+import type { BodyweightLog, CardioLog, Meta, Program, Session, Settings, WeeklyCheckIn } from '@/domain/types';
 import { DEFAULT_SETTINGS } from '@/domain/types';
 import { isoDate } from '@/domain/dates';
 import * as repo from './repo';
@@ -20,6 +20,8 @@ export interface State {
   programs: Program[];
   sessions: Session[];
   bodyweight: BodyweightLog[];
+  checkins: WeeklyCheckIn[];
+  cardio: CardioLog[];
   settings: Settings;
   meta: Meta | null;
   legacy: Record<string, unknown>;
@@ -38,7 +40,7 @@ export function setSessionBarVisible(v: boolean): void {
 
 let state: State = {
   ready: false, bootError: null, tab: 'train',
-  programs: [], sessions: [], bodyweight: [], settings: DEFAULT_SETTINGS, meta: null, legacy: {},
+  programs: [], sessions: [], bodyweight: [], checkins: [], cardio: [], settings: DEFAULT_SETTINGS, meta: null, legacy: {},
   migrationPending: false, v1: null, migrationPlan: null, migrationReportText: null,
   sessionBarVisible: false,
 };
@@ -66,7 +68,7 @@ export async function boot(): Promise<void> {
     }
     if (!pending) await repo.ensureMeta();
     publish({
-      ready: true, programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight,
+      ready: true, programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, checkins: snap.checkins, cardio: snap.cardio,
       settings: snap.settings, meta: snap.meta, legacy: snap.legacy, migrationPending: pending, v1,
     });
   } catch (e) {
@@ -158,11 +160,27 @@ export async function deleteBodyweight(date: string): Promise<void> {
   publish({ bodyweight: state.bodyweight.filter(x => x.date !== date) });
 }
 
+// --- weekly check-in / cardio ------------------------------------------------
+
+export async function saveCheckIn(c: WeeklyCheckIn): Promise<void> {
+  const stamped = { ...c, updatedAt: Date.now() };
+  await repo.putCheckIn(stamped);
+  publish({ checkins: [...state.checkins.filter(x => x.weekStart !== c.weekStart), stamped].sort((a, b) => a.weekStart.localeCompare(b.weekStart)) });
+}
+export async function saveCardio(c: CardioLog): Promise<void> {
+  await repo.putCardio(c);
+  publish({ cardio: [...state.cardio.filter(x => x.date !== c.date), c].sort((a, b) => a.date.localeCompare(b.date)) });
+}
+export async function deleteCardio(date: string): Promise<void> {
+  await repo.deleteCardio(date);
+  publish({ cardio: state.cardio.filter(x => x.date !== date) });
+}
+
 // --- backup / restore --------------------------------------------------------
 
 export function backupJSON(): string {
   return JSON.stringify(repo.makeBackup({
-    programs: state.programs, sessions: state.sessions, bodyweight: state.bodyweight,
+    programs: state.programs, sessions: state.sessions, bodyweight: state.bodyweight, checkins: state.checkins, cardio: state.cardio,
     settings: state.settings, meta: state.meta, legacy: state.legacy,
   }), null, 2);
 }
@@ -180,7 +198,7 @@ export async function restoreBackup(text: string): Promise<{ sessions: number; p
   await repo.replaceAllV2(bundle);
   const snap = await repo.loadSnapshot();
   applyTheme(snap.settings.theme);
-  publish({ programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, settings: snap.settings, meta: snap.meta, legacy: snap.legacy });
+  publish({ programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, checkins: snap.checkins, cardio: snap.cardio, settings: snap.settings, meta: snap.meta, legacy: snap.legacy });
   return { sessions: snap.sessions.length, programs: snap.programs.length };
 }
 
@@ -189,7 +207,7 @@ export async function resetApp(): Promise<void> {
   await repo.ensureMeta();
   const snap = await repo.loadSnapshot();
   applyTheme(snap.settings.theme);
-  publish({ programs: [], sessions: [], bodyweight: [], settings: snap.settings, meta: snap.meta, legacy: {}, tab: 'train' });
+  publish({ programs: [], sessions: [], bodyweight: [], checkins: [], cardio: [], settings: snap.settings, meta: snap.meta, legacy: {}, tab: 'train' });
 }
 
 // --- v1 migration (dry run is automatic; APPLY is only ever a user tap) -------
@@ -216,7 +234,7 @@ export async function applyMigration(): Promise<void> {
   const snap = await repo.loadSnapshot();
   applyTheme(snap.settings.theme);
   publish({
-    programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, settings: snap.settings,
+    programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, checkins: snap.checkins, cardio: snap.cardio, settings: snap.settings,
     meta: snap.meta, legacy: snap.legacy, migrationPending: false, migrationPlan: null, migrationReportText: null,
   });
 }

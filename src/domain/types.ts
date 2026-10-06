@@ -144,6 +144,34 @@ export interface BodyweightLog {
   hasPhotos?: boolean;         // photos live in legacy.measurements, not re-implemented (ADR-17)
 }
 
+export type HrvStatus = 'unknown' | 'low' | 'balanced' | 'high';
+export const HRV_STATUSES: readonly HrvStatus[] = ['unknown', 'low', 'balanced', 'high'];
+
+/** One per ISO week (key = Monday). Filled by Shayan, read by the Coach Report. */
+export interface WeeklyCheckIn {
+  weekStart: string;           // key
+  schemaVersion: typeof SCHEMA_VERSION;
+  sleepAvgHours: number | null;
+  hrvStatus: HrvStatus;
+  fatigue: number | null;      // 1–10
+  backPain: number | null;     // 0–10
+  adherencePct: number | null; // 0–100
+  notes: string;
+  updatedAt: number;
+}
+
+export const CARDIO_TYPES = ['walk', 'run', 'bike', 'row', 'swim', 'other'] as const;
+export type CardioType = typeof CARDIO_TYPES[number];
+
+/** Rest-day cardio, one per date. */
+export interface CardioLog {
+  date: string;                // key
+  schemaVersion: typeof SCHEMA_VERSION;
+  type: CardioType;
+  minutes: number;
+  notes?: string;
+}
+
 export type ThemeChoice = 'slate' | 'chalk' | 'system';
 
 export interface Settings {
@@ -187,6 +215,8 @@ export interface BackupFile {
   programs: Program[];
   sessions: Session[];
   bodyweight: BodyweightLog[];
+  checkins?: WeeklyCheckIn[];   // added with DB v3; absent in the earliest v2 backups
+  cardio?: CardioLog[];
   settings: Settings;
   legacy: Record<string, unknown>;
 }

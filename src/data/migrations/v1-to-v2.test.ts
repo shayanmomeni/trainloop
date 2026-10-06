@@ -112,7 +112,7 @@ describe('planMigration (pure, dry run)', () => {
 
 describe('migration against IndexedDB (fake)', () => {
   beforeEach(async () => {
-    _resetDBForTests();
+    await _resetDBForTests();
     await deleteDB(DB_NAME);
     // Simulate a v1 database: version 1, single `kv` store with the blob.
     const { openDB } = await import('idb');
@@ -123,8 +123,8 @@ describe('migration against IndexedDB (fake)', () => {
 
   it('upgrades to v2 without touching the v1 blob, detects pending migration, applies, and leaves kv intact', async () => {
     const db = await openTrainloopDB();
-    expect(db.version).toBe(2);
-    expect(Array.from(db.objectStoreNames).sort()).toEqual(['bodyweight', 'kv', 'legacy', 'meta', 'programs', 'sessions', 'settings']);
+    expect(db.version).toBe(3);
+    expect(Array.from(db.objectStoreNames).sort()).toEqual(['bodyweight', 'cardio', 'checkins', 'kv', 'legacy', 'meta', 'programs', 'sessions', 'settings']);
 
     const v1 = await readV1Blob();
     expect(v1?.from).toBe('IndexedDB');

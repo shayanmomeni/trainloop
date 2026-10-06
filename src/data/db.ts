@@ -2,10 +2,11 @@
 // Bumping the version to 2 adds the typed stores and leaves v1's `kv` store
 // byte-for-byte untouched (ADR-11). Nothing here deletes anything.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { BodyweightLog, Meta, Program, Session, Settings } from '@/domain/types';
+import type { BodyweightLog, CardioLog, Meta, Program, Session, Settings, WeeklyCheckIn } from '@/domain/types';
 
 export const DB_NAME = 'trainloop-db';
-export const DB_VERSION = 2;
+// v1 = 1 (kv), v2 = typed stores, v3 = + checkins, cardio (slice 6). Upgrades only ever ADD stores.
+export const DB_VERSION = 3;
 export const V1_KV_KEY = 'trainloop-data';
 
 export interface LegacyRecord { key: string; data: unknown }
@@ -18,6 +19,8 @@ export interface TrainloopDB extends DBSchema {
     indexes: { 'by-date': string; 'by-exercise': string; 'by-program': string };
   };
   bodyweight: { key: string; value: BodyweightLog };
+  checkins: { key: string; value: WeeklyCheckIn };
+  cardio: { key: string; value: CardioLog };
   settings: { key: 'settings'; value: Settings };
   meta: { key: 'meta'; value: Meta };
   legacy: { key: string; value: LegacyRecord };
@@ -45,6 +48,10 @@ export function openTrainloopDB(): Promise<IDBPDatabase<TrainloopDB>> {
           if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
           if (!db.objectStoreNames.contains('legacy')) db.createObjectStore('legacy', { keyPath: 'key' });
         }
+        if (oldVersion < 3) {
+          if (!db.objectStoreNames.contains('checkins')) db.createObjectStore('checkins', { keyPath: 'weekStart' });
+          if (!db.objectStoreNames.contains('cardio')) db.createObjectStore('cardio', { keyPath: 'date' });
+        }
       },
       blocked() { console.warn('[db] upgrade blocked by another open tab'); },
       blocking() { console.warn('[db] this tab is blocking a newer version'); },
@@ -53,7 +60,9 @@ export function openTrainloopDB(): Promise<IDBPDatabase<TrainloopDB>> {
   return dbPromise;
 }
 
-/** Test helper: forget the cached connection so a fresh fake DB can be used. */
-export function _resetDBForTests(): void {
+/** Test helper: close and forget the cached connection so deleteDB isn't blocked. */
+export async function _resetDBForTests(): Promise<void> {
+  const p = dbPromise;
   dbPromise = null;
+  if (p) { try { (await p).close(); } catch { /* ignore */ } }
 }

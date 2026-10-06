@@ -1,5 +1,5 @@
 // Repository: every read/write to IndexedDB goes through here.
-import type { BackupFile, BodyweightLog, Meta, Program, Session, Settings } from '@/domain/types';
+import type { BackupFile, BodyweightLog, CardioLog, Meta, Program, Session, Settings, WeeklyCheckIn } from '@/domain/types';
 import { DEFAULT_SETTINGS, SCHEMA_VERSION } from '@/domain/types';
 import { openTrainloopDB, V1_KV_KEY } from './db';
 import type { V1Data } from './migrations/v1-to-v2';
@@ -8,21 +8,27 @@ export interface Snapshot {
   programs: Program[];
   sessions: Session[];
   bodyweight: BodyweightLog[];
+  checkins: WeeklyCheckIn[];
+  cardio: CardioLog[];
   settings: Settings;
   meta: Meta | null;
   legacy: Record<string, unknown>;
 }
 
+const V2_STORES = ['programs', 'sessions', 'bodyweight', 'checkins', 'cardio', 'settings', 'meta', 'legacy'] as const;
+
 export async function loadSnapshot(): Promise<Snapshot> {
   const db = await openTrainloopDB();
-  const [programs, sessions, bodyweight, settings, meta, legacyRows] = await Promise.all([
-    db.getAll('programs'), db.getAll('sessions'), db.getAll('bodyweight'),
+  const [programs, sessions, bodyweight, checkins, cardio, settings, meta, legacyRows] = await Promise.all([
+    db.getAll('programs'), db.getAll('sessions'), db.getAll('bodyweight'), db.getAll('checkins'), db.getAll('cardio'),
     db.get('settings', 'settings'), db.get('meta', 'meta'), db.getAll('legacy'),
   ]);
   const legacy: Record<string, unknown> = {};
   for (const r of legacyRows) legacy[r.key] = r.data;
   return {
-    programs, sessions, bodyweight,
+    programs, sessions,
+    bodyweight: bodyweight.sort((a, b) => a.date.localeCompare(b.date)),
+    checkins, cardio: cardio.sort((a, b) => a.date.localeCompare(b.date)),
     settings: settings ? { ...DEFAULT_SETTINGS, ...settings } : DEFAULT_SETTINGS,
     meta: meta ?? null,
     legacy,
@@ -40,6 +46,9 @@ export async function putSession(s: Session): Promise<void> { (await openTrainlo
 export async function deleteSession(id: string): Promise<void> { (await openTrainloopDB()).delete('sessions', id); }
 export async function putBodyweight(b: BodyweightLog): Promise<void> { (await openTrainloopDB()).put('bodyweight', b); }
 export async function deleteBodyweight(date: string): Promise<void> { (await openTrainloopDB()).delete('bodyweight', date); }
+export async function putCheckIn(c: WeeklyCheckIn): Promise<void> { (await openTrainloopDB()).put('checkins', c); }
+export async function putCardio(c: CardioLog): Promise<void> { (await openTrainloopDB()).put('cardio', c); }
+export async function deleteCardio(date: string): Promise<void> { (await openTrainloopDB()).delete('cardio', date); }
 export async function putSettings(s: Settings): Promise<void> { (await openTrainloopDB()).put('settings', s); }
 export async function putMeta(m: Meta): Promise<void> { (await openTrainloopDB()).put('meta', m); }
 
@@ -86,6 +95,8 @@ export interface Bundle {
   programs: Program[];
   sessions: Session[];
   bodyweight: BodyweightLog[];
+  checkins?: WeeklyCheckIn[];
+  cardio?: CardioLog[];
   settings: Settings;
   legacy: Record<string, unknown>;
   meta: Meta;
@@ -94,15 +105,14 @@ export interface Bundle {
 /** Replace all v2 stores with the bundle in one transaction. Never touches `kv`. */
 export async function replaceAllV2(bundle: Bundle): Promise<void> {
   const db = await openTrainloopDB();
-  const tx = db.transaction(['programs', 'sessions', 'bodyweight', 'settings', 'meta', 'legacy'], 'readwrite');
-  await Promise.all([
-    tx.objectStore('programs').clear(), tx.objectStore('sessions').clear(), tx.objectStore('bodyweight').clear(),
-    tx.objectStore('settings').clear(), tx.objectStore('legacy').clear(),
-  ]);
+  const tx = db.transaction([...V2_STORES], 'readwrite');
+  await Promise.all(V2_STORES.filter(s => s !== 'meta').map(s => tx.objectStore(s).clear()));
   await Promise.all([
     ...bundle.programs.map(p => tx.objectStore('programs').put(p)),
     ...bundle.sessions.map(s => tx.objectStore('sessions').put(s)),
     ...bundle.bodyweight.map(b => tx.objectStore('bodyweight').put(b)),
+    ...(bundle.checkins ?? []).map(c => tx.objectStore('checkins').put(c)),
+    ...(bundle.cardio ?? []).map(c => tx.objectStore('cardio').put(c)),
     tx.objectStore('settings').put(bundle.settings),
     tx.objectStore('meta').put(bundle.meta),
     ...Object.entries(bundle.legacy).map(([key, data]) => tx.objectStore('legacy').put({ key, data })),
@@ -112,11 +122,8 @@ export async function replaceAllV2(bundle: Bundle): Promise<void> {
 
 export async function clearAllV2(): Promise<void> {
   const db = await openTrainloopDB();
-  const tx = db.transaction(['programs', 'sessions', 'bodyweight', 'settings', 'meta', 'legacy'], 'readwrite');
-  await Promise.all([
-    tx.objectStore('programs').clear(), tx.objectStore('sessions').clear(), tx.objectStore('bodyweight').clear(),
-    tx.objectStore('settings').clear(), tx.objectStore('meta').clear(), tx.objectStore('legacy').clear(), tx.done,
-  ]);
+  const tx = db.transaction([...V2_STORES], 'readwrite');
+  await Promise.all([...V2_STORES.map(s => tx.objectStore(s).clear()), tx.done]);
 }
 
 /** Explicit, separate action (Settings → Danger zone). Removes v1 bytes only. */
@@ -133,6 +140,7 @@ export function makeBackup(snap: Snapshot): BackupFile {
   return {
     formatVersion: 2, app: 'trainloop', exportedAt: new Date().toISOString(),
     programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight,
+    checkins: snap.checkins, cardio: snap.cardio,
     settings: snap.settings, legacy: snap.legacy,
   };
 }
@@ -152,6 +160,9 @@ export function parseBackup(text: string): BackupFile {
   for (const k of ['programs', 'sessions', 'bodyweight'] as const) {
     if (!Array.isArray(b[k])) throw new Error(`Backup is missing "${k}"`);
   }
+  for (const k of ['checkins', 'cardio'] as const) {
+    if (b[k] !== undefined && !Array.isArray(b[k])) throw new Error(`Backup "${k}" must be an array`);
+  }
   if (!b.settings || typeof b.settings !== 'object') throw new Error('Backup is missing "settings"');
   for (const s of b.sessions as Session[]) {
     if (s.schemaVersion !== SCHEMA_VERSION || typeof s.id !== 'string' || !Array.isArray(s.exercises)) {
@@ -164,6 +175,7 @@ export function parseBackup(text: string): BackupFile {
 export function bundleFromBackup(b: BackupFile, now = Date.now()): Bundle {
   return {
     programs: b.programs, sessions: b.sessions, bodyweight: b.bodyweight,
+    checkins: b.checkins ?? [], cardio: b.cardio ?? [],
     settings: { ...DEFAULT_SETTINGS, ...b.settings },
     legacy: b.legacy ?? {},
     meta: { key: 'meta', dataVersion: 2, createdAt: now, migratedFromV1At: now, lastBackupAt: null },
