@@ -14,6 +14,8 @@ body {
   overscroll-behavior-y: none;
 }
 button { font-family: inherit; cursor: pointer; color: inherit; }
+/* Long-press targets must not trigger iOS text selection / callout. */
+.stepper-btn, .rir-btn, .wu-row, .ex-head, .set-row, .pill { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 input, select, textarea { font-family: inherit; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 
