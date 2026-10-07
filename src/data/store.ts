@@ -9,6 +9,7 @@ import * as repo from './repo';
 import { allExerciseIds, parseProgramJSON, type ImportResult } from './import/programImport';
 import type { MigrationPlan } from './migrations/v1-to-v2';
 import { applyTheme } from '@/app/theme';
+import { FEATURES, initialTab } from '@/app/firstRun';
 import { applyOverridesToProgram, applyOverridesToSession, type Overrides } from './programOverrides';
 
 export type Tab = 'train' | 'programs' | 'history' | 'report' | 'settings';
@@ -70,16 +71,19 @@ export async function boot(): Promise<void> {
   try {
     const snap = await repo.loadSnapshot();
     applyTheme(snap.settings.theme);
-    const pending = await repo.v1MigrationPending();
+    // ADR-25: v2 starts empty. The migration check only runs when the feature is switched on;
+    // any v1 blob on the device is left exactly where it is.
+    const pending = FEATURES.v1Migration ? await repo.v1MigrationPending() : false;
     let v1: State['v1'] = null;
     if (pending) {
       const blob = await repo.readV1Blob();
       if (blob) v1 = { from: blob.from, bytes: blob.bytes };
     }
-    if (!pending) await repo.ensureMeta();
+    const meta = pending ? snap.meta : await repo.ensureMeta();
     publish({
       ready: true, programs: snap.programs, sessions: snap.sessions, bodyweight: snap.bodyweight, checkins: snap.checkins, cardio: snap.cardio,
-      settings: snap.settings, meta: snap.meta, legacy: snap.legacy, migrationPending: pending, v1,
+      settings: snap.settings, meta, legacy: snap.legacy, migrationPending: pending, v1,
+      tab: initialTab(snap.programs.length, state.tab),
     });
   } catch (e) {
     publish({ ready: true, bootError: (e as Error).message });
@@ -259,6 +263,7 @@ export async function skipMigration(): Promise<void> {
 
 /** Re-open the migration screen from Settings (e.g. after "Start fresh"). */
 export async function openMigration(): Promise<void> {
+  if (!FEATURES.v1Migration) return;
   const blob = await repo.readV1Blob();
   if (!blob) return;
   publish({ migrationPending: true, migrationPlan: null, migrationReportText: null, v1: { from: blob.from, bytes: blob.bytes } });

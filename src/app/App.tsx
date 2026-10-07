@@ -9,6 +9,7 @@ import { ReportScreen } from '@/features/report/ReportScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { MigrationScreen } from '@/features/settings/MigrationScreen';
 import { LockScreen, isUnlocked } from '@/features/settings/LockScreen';
+import { FEATURES } from './firstRun';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'train', label: 'Train', icon: 'activity' },
@@ -52,7 +53,7 @@ export function App() {
       </div></div>
     );
   }
-  if (s.migrationPending) return <MigrationScreen />;
+  if (FEATURES.v1Migration && s.migrationPending) return <MigrationScreen />;
   if (!unlocked && !isUnlocked(s.settings.pin)) return <LockScreen onUnlock={() => setUnlocked(true)} />;
 
   return (

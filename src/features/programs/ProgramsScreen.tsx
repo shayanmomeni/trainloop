@@ -1,6 +1,6 @@
 // Programs: import (v7 file or paste), list, set active, export, delete, detail.
 import { useState } from 'react';
-import { deleteProgram, importProgram, setActiveProgram, useStore } from '@/data/store';
+import { deleteProgram, getState, importProgram, setActiveProgram, setTab, useStore } from '@/data/store';
 import { ImportError, programToJSON } from '@/data/import/programImport';
 import type { Program } from '@/domain/types';
 import { DAY_ORDER } from '@/domain/types';
@@ -12,7 +12,8 @@ import { ProgramDetail } from './ProgramDetail';
 
 export function ProgramsScreen() {
   const s = useStore();
-  const [importOpen, setImportOpen] = useState(false);
+  // First run (ADR-25): with no program yet, the import sheet is already open.
+  const [importOpen, setImportOpen] = useState(() => getState().programs.length === 0);
   const [detail, setDetail] = useState<Program | null>(null);
   const live = detail ? s.programs.find(p => p.id === detail.id) ?? null : null;
 
@@ -29,7 +30,7 @@ export function ProgramsScreen() {
 
       {sorted.length === 0 ? (
         <div className="card empty">
-          No programs yet.<br />Import the JSON file from your coach (v7 or v8 format).
+          <b style={{ color: 'var(--text)' }}>Welcome to Trainloop.</b><br />Start by importing your coach's program JSON (v7 or v8). It becomes your active program and the Train tab opens on today's day.
           <div style={{ marginTop: 14 }}><button className="btn btn-primary" onClick={() => setImportOpen(true)}>Import program JSON</button></div>
         </div>
       ) : (
@@ -69,13 +70,19 @@ function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const [firstImport, setFirstImport] = useState(false);
+  // The very first program goes straight to Train once the sheet is dismissed.
+  const done = (wasFirst: boolean) => { setText(''); onClose(); if (wasFirst) setTab('train'); };
+
   const run = async (json: string, label: string) => {
     setBusy(true); setProblems([]); setWarnings([]);
+    const wasFirst = getState().programs.length === 0;
     try {
       const r = await importProgram(json);
-      toast(`Imported ${r.program.name}`);
+      toast(wasFirst ? `${r.program.name} imported and active` : `Imported ${r.program.name}`);
+      setFirstImport(wasFirst);
       if (r.warnings.length) setWarnings(r.warnings);
-      else { setText(''); onClose(); }
+      else done(wasFirst);
     } catch (e) {
       if (e instanceof ImportError) setProblems(e.problems);
       else setProblems([`${label}: ${(e as Error).message}`]);
@@ -102,7 +109,7 @@ function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="banner banner-warning col gap-1">
             <b>Imported with {warnings.length} warning{warnings.length === 1 ? '' : 's'}</b>
             {warnings.map((w, i) => <div key={i} className="tiny">• {w}</div>)}
-            <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => { setWarnings([]); setText(''); onClose(); }}>OK</button>
+            <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => { setWarnings([]); done(firstImport); }}>{firstImport ? 'OK — go to Train' : 'OK'}</button>
           </div>
         )}
       </div>

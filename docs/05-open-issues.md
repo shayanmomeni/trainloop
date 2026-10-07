@@ -4,8 +4,8 @@ Running list of things noticed, deferred or blocked. Updated 2026-10-06 (end of 
 
 ## Blocked on Shayan (hard stops)
 
-- **O-1 Real-data dry run not done.** Only the synthetic fixture has been migrated. Two ways to do it, both write nothing: (a) on the PC, `npm run dryrun -- <v1-export.json>` prints the report and every warning; (b) on the phone after cutover, the migration screen shows the same. Do (a) first. Expected warnings: history buckets orphaned by the v1 program swap, sessions whose exercise ids fell back to position.
-- **O-2 Not deployed.** `v2` has never been pushed. The deploy workflow file exists on the branch but is inert until it is on `main`, pushed, and the Pages source is switched to GitHub Actions. Cutover plan in `06-status.md`.
+- **O-1 ~~Real-data dry run~~** — dropped (ADR-25). v2 starts empty; migration code kept behind `FEATURES.v1Migration`.
+- **O-2 Not pushed / not deployed.** `main` has been fast-forwarded to `v2` **locally only**. Waiting on Shayan: the GitHub Pages source switch, then the push. Exact steps in `06-status.md`.
 
 ## Platform limits (documented, not fixable)
 

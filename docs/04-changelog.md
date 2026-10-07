@@ -5,7 +5,8 @@
 Rebuild on Vite + React + TypeScript. See `01-decisions.md` for the why.
 
 - **Data**: IndexedDB v3 with typed stores (programs, sessions, bodyweight, checkins, cardio, settings, meta, legacy). Sessions carry exercise snapshots; no derived history cache. v1 blob untouched until explicitly deleted.
-- **Migration**: dry-run → backup → explicit apply. Beach Body Cut v3 recovered from git and re-linked to sessions before 2026-07-08; WAR MODE v4.1 after. Effort labels mapped to RIR.
+- **First run**: empty database; opens on Programs with the import sheet open; first import becomes active and moves to Train (ADR-25).
+- **Migration (built, switched off)**: dry-run → backup → explicit apply, Beach Body Cut v3 recovered from git. Behind `FEATURES.v1Migration`; v1 data on the phone is left untouched.
 - **Programs**: v7 JSON import verbatim (file or paste), v8 superset, `note`/`notes`, SS-A/SS-B supersets, duplicate-id rejection, lossless export.
 - **Session**: one-tap RIR logging, warm-up ramp, timestamp rest timer with +30/skip, auto-advance, undo, edit/delete, skip/swap/add, finish with notes and summary (PRs, progression hits).
 - **Progression**: double progression with fail/rep-floor guards, per-load-type increments, per-exercise overrides, confirm-twice, deload mode.

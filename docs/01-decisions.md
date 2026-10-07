@@ -290,6 +290,16 @@ TypeScript types for Program, Day, Exercise, Session, SessionExercise, SetLog, B
 
 ---
 
+## ADR-25 — v2 starts with an empty database; v1 migration switched off (supersedes ADR-03, ADR-11 for cutover)
+
+**Context.** Shayan does not need the v1 history (2026-10-07).
+
+**Decision.** `FEATURES.v1Migration = false` in `src/app/firstRun.ts`. On launch v2 never checks for v1 data and never shows the migration screen; Settings hides "Open migration". With no program stored the app opens on Programs with the import sheet already open; the first import becomes active and the app moves to Train. The migration code, its fixtures, tests and `npm run dryrun` stay in the repo, so flipping the flag brings the screen back. Any v1 blob on the phone is left untouched in the `kv` store and the `localStorage` mirror; Settings still offers "Download v1 backup" and the typed-confirm "Delete v1 data".
+
+**Consequences.** The cutover has no dry run and no migration tap. Rollback to v1 still works because v1's data is untouched (see `06-status.md`).
+
+---
+
 ## ADR-24 — "Lighthouse PWA pass" means installability + offline, measured as follows
 
 **Context.** Lighthouse 12 removed the PWA category. The master prompt's acceptance criterion needs a concrete replacement.

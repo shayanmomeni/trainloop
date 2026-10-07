@@ -9,6 +9,7 @@ import { toast } from '@/ui/toastBus';
 import { BackupSection } from './BackupSection';
 import { IncrementsSection } from './IncrementsSection';
 import { TrainingSection } from './TrainingSection';
+import { FEATURES } from '@/app/firstRun';
 import { SecuritySection } from './SecuritySection';
 
 export function SettingsScreen() {
@@ -51,10 +52,15 @@ export function SettingsScreen() {
       {v1 && (
         <div className="card card-pad col gap-2">
           <h3>v1 data</h3>
-          <div className="tiny faint">A v1 blob is still stored on this phone ({(v1.bytes / 1024).toFixed(0)} KB in {v1.from}){s.meta?.migratedFromV1At ? ', already migrated on ' + new Date(s.meta.migratedFromV1At).toLocaleDateString('en-GB') : ', not migrated yet'}.</div>
+          <div className="tiny faint">
+            The old v1 app's data is still stored on this phone ({(v1.bytes / 1024).toFixed(0)} KB in {v1.from}).
+            {FEATURES.v1Migration
+              ? (s.meta?.migratedFromV1At ? ` Migrated on ${new Date(s.meta.migratedFromV1At).toLocaleDateString('en-GB')}.` : ' Not migrated yet.')
+              : ' v2 does not read it. You can download it as a file or delete it below.'}
+          </div>
           <div className="row gap-2">
             <button className="btn btn-dark btn-sm" onClick={() => void v1RawJSON().then(raw => { if (raw) { downloadText(`trainloop-v1-backup-${stamp()}.json`, raw); toast('v1 backup downloaded'); } })}>Download v1 backup</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => void openMigration()}>Open migration</button>
+            {FEATURES.v1Migration && <button className="btn btn-ghost btn-sm" onClick={() => void openMigration()}>Open migration</button>}
           </div>
         </div>
       )}

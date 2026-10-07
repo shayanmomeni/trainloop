@@ -37,4 +37,8 @@ Import the coach's v7 file unchanged (Programs → Import). `note` and `notes` b
 
 ## Data safety
 
-Everything is in IndexedDB `trainloop-db` (version 2). The v1 blob in the `kv` store is never modified by v2; the migration screen downloads a backup, shows a dry run, and writes only when you tap Apply. Settings → Backup downloads the full v2 JSON; Restore replaces v2 data only.
+Everything is in IndexedDB `trainloop-db` (version 3). v2 starts empty and opens on Programs → Import. A v1 blob on the device (the `kv` store) is never read or modified; Settings can download or delete it. The v1→v2 migration is built but switched off (`src/app/firstRun.ts`, ADR-25). Settings → Backup downloads the full v2 JSON; Restore replaces v2 data only.
+
+## Deploy
+
+Push to `main` → `.github/workflows/deploy.yml` runs tests, builds, and publishes `dist/` to GitHub Pages. Requires the repo's Pages source to be "GitHub Actions".

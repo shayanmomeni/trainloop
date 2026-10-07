@@ -1,6 +1,6 @@
 # 06 — Status (end of second autonomous run, 2026-10-06)
 
-Branch **`v2`**, 13 commits ahead of `main`. Nothing pushed, nothing deployed, no real migration, no data deleted. `main` is still the live v1 (plus the two docs commits).
+**Update 2026-10-07:** v2 starts with an empty database (ADR-25). Local `main` now equals `v2`; nothing has been pushed. `origin/main` and the live site are still v1. See the revised cutover plan below.
 
 ## What's built (slices 1–10 complete)
 
@@ -38,23 +38,35 @@ Same setup as before: `npm run build && npm run preview -- --host`, open `http:/
 8. **Backup reminder**: after 3 sessions with no backup, a banner appears on Train; Back up → Settings; after downloading it disappears.
 9. **Targets**: every button is comfortably tappable with a thumb; nothing jumps on load; tab labels readable.
 
-## Cutover plan (for approval — nothing below has been executed)
+## Cutover plan (revised 2026-10-07, ADR-25: empty start, no migration)
 
-Preconditions: you have tested on the phone over the LAN and are happy; the real dry run (step 1) shows matching set counts and only expected warnings.
+| # | Step | Who | State |
+|---|---|---|---|
+| 1 | Fast-forward local `main` to `v2` (`git merge --ff-only v2`). `main` holds the Vite app at the root, v1 under `legacy/v1/`. | me | **done, local only** |
+| 2 | Switch GitHub Pages source to **GitHub Actions** (clicks below). Must happen **before** the push: with "Deploy from a branch", Pages would serve the raw Vite `index.html`, which needs a build and shows a blank page. | **you** | waiting |
+| 3 | `git push origin main`. The Deploy workflow runs tests + build and publishes `dist/`. ~2 min. | you, or me on your go | waiting |
+| 4 | Check: Actions tab → "Deploy" run green → `https://shayanmomeni.github.io/trainloop/` shows v2 (dark, Programs tab, import sheet open). | you | — |
+| 5 | Phone: delete the old Trainloop home-screen icon, open the URL in Safari, Share → Add to Home Screen. Programs → Choose JSON file → coach's program. Train opens on today. | you | — |
+| 6 | Settings → Backup → Download backup once the program is in. Then the gym checklist (`03-gym-test-checklist.md`). | you | — |
+| 7 | Optional, any time: Settings → Danger zone → Delete v1 data (typed confirm). v2 never reads it. | you | — |
 
-1. **Real dry run on the PC.** On the phone (live v1 site): Profile → Data controls → Export all data (JSON) → AirDrop/Files to the PC. Run `npm run dryrun -- trainloop-YYYY-MM-DD.json`. Read the warnings. If any exercise shows as "stub snapshot" or falls back to position, I fix the matching rule and re-run before anything else. Keep that export file; it is also your v1 backup.
-2. **Merge.** `git checkout main && git merge --ff-only v2` (fast-forward: `v2` contains `main`). `main` now holds the Vite app at the root and v1 under `legacy/v1/`.
-3. **Pages source.** GitHub → repo Settings → Pages → Source: **GitHub Actions** (currently "Deploy from a branch: main / root"). Until this switch, a push would serve the Vite `index.html` without a build — so switch first, then push.
-4. **Push** `main`. The workflow runs tests + build and deploys `dist/` to `https://shayanmomeni.github.io/trainloop/`. Takes ~2 minutes. Check the Actions tab is green.
-5. **First open on the phone (same Safari origin as v1).** The v1 service worker is replaced by the Workbox one (same `sw.js` path). The app boots, finds the v1 blob in IndexedDB and shows the **migration screen**: tap **Download v1 backup** (second copy), read the dry-run counts (they must match step 1), tap **Apply**. This is the only write, and it is your tap.
-6. **Verify**: Train shows WAR MODE v4.1 as active (or import the coach's current v7 and set it active); History → Exercises shows the migrated history; Settings → Backup → download a v2 backup immediately.
-7. **Install**: Share → Add to Home Screen; delete the old v1 home-screen icon. Airplane-mode test. Then the gym checklist (`03-gym-test-checklist.md`).
-8. **After one clean week**: Settings → Danger zone → Delete v1 data (typed confirmation). v1 is also still in git history and in the two backup files.
+### Step 2 — exactly what to click
 
-Rollback at any point before step 8: `git branch rollback bda8fd8 && git push origin rollback`, then Pages → Source → "Deploy from a branch: rollback / root". `main` is not rewritten. One caveat: once v2 has opened the phone's database it is at IndexedDB version 3, and v1 asks for version 1, so v1's IndexedDB read fails. v1 already handles that: it falls back to its `localStorage` mirror, which holds the same blob and which v2 never touches before "Delete v1 data". The v1 backup file from step 1 or 5 is the last resort (v1 → Profile → Data controls → Import).
+1. Open `https://github.com/shayanmomeni/trainloop` signed in as the owner.
+2. Top tab bar → **Settings** (gear icon, far right).
+3. Left sidebar, section "Code and automation" → **Pages**.
+4. Under **Build and deployment** → **Source**: the dropdown currently says **Deploy from a branch**. Change it to **GitHub Actions**. It applies immediately; there is no Save button.
+5. GitHub then shows suggested workflow cards ("Static HTML", "Jekyll", …). **Ignore them — do not click Configure.** The repo already brings its own workflow (`.github/workflows/deploy.yml`) with the push.
+6. Leave "Custom domain" and "Enforce HTTPS" as they are.
+
+The live v1 site should keep serving its last deployment until the push replaces it. If it shows a 404 in the minutes between the switch and the push, the push fixes it.
+
+### Rollback
+
+`git branch rollback bda8fd8 && git push origin rollback`, then Pages → Source → **Deploy from a branch** → branch `rollback`, folder `/ (root)` → Save. `main` is not rewritten. v1 then opens its own data: v2 bumped the IndexedDB version to 3, so v1's request for version 1 fails, and v1 falls back to its `localStorage` mirror, which holds the same blob and which v2 never touches.
 
 ## Next 3 steps
 
-1. You: run the real dry run (step 1) and send me the output.
-2. Me: fix any matching warnings, then wait for your go on steps 2–4.
-3. You: steps 5–7 on the phone with the gym checklist; then we decide on slice 11 (home routine / Garmin check-in / photos) and O-5/O-6 from gym feedback.
+1. You: step 2 (Pages source switch), then tell me to push, or push `main` yourself.
+2. You: steps 4–6 on the phone; first gym session with the checklist.
+3. Me, after gym feedback: O-5 (undo toast placement), O-6 (auto-advance scroll), and whether any legacy feature (home routine, daily check-in, photos) comes back as slice 11.
